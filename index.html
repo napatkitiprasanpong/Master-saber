@@ -1,0 +1,687 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#171233"><title>Master Saber</title>
+<style>
+:root{--ink:#eef2ff;--dim:#9fb4ff;--red:#ff3b5c;--blue:#2fa8ff;--gold:#ffd23f;--f:Bahnschrift,"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#171233;color:var(--ink);font:17px/1.45 var(--f);overflow:hidden}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#c{position:fixed;right:14px;bottom:14px;width:min(26vw,320px);border:1px solid #7df8;border-radius:6px;box-shadow:0 0 24px #2fa8ff55}
+#gl{position:fixed;inset:0;display:block}
+#cur{position:fixed;width:30px;height:30px;margin:-15px;border-radius:50%;border:4px solid var(--gold);z-index:9;pointer-events:none}
+#hud,#say{position:fixed;text-align:center;text-shadow:0 0 14px #2fa8ff}
+#hud{top:12px;left:50%;transform:translateX(-50%);padding:6px 30px;white-space:nowrap;background:#0b0725b3;font:800 clamp(16px,2.2vw,28px) var(--f);letter-spacing:.04em;font-variant-numeric:tabular-nums;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+#hud:empty{display:none}
+#say{left:0;right:0;top:28%;font:800 clamp(22px,3.2vw,42px) var(--f)}
+#entr,#en{position:fixed;left:30vw;top:66px;height:10px;border-radius:5px}
+#entr{width:40vw;background:#ffffff1f;border:1px solid #fff3}
+#en{background:linear-gradient(90deg,#ff3b5c,#ffd23f,#39d98a);box-shadow:0 0 14px #39d98a88}
+body:has(#menu:not([hidden])) :is(#hud,#say,#en,#entr){display:none}
+#pb{background:#0b0725b3;color:#fff;border:1px solid #fff4;width:48px;height:48px;border-radius:50%;padding:0;clip-path:none}
+#menu{position:fixed;inset:0;overflow:auto;padding:6vh 5vw 4vh;display:grid;grid-template-columns:minmax(320px,.9fr) 1.1fr;gap:4vw;align-content:start;background:radial-gradient(120% 90% at 0 40%,#0b0725f5,#0b072599 60%,#0b072555)}
+#menu[hidden]{display:none}
+@media(max-width:900px){#menu{grid-template-columns:1fr;padding:3vh 5vw}#c{width:34vw}}
+h1{font:italic 900 clamp(44px,7vw,100px)/1 var(--f);margin:0;text-shadow:-5px 0 var(--red),5px 0 var(--blue)}
+h2{font:700 14px var(--f);margin:0 0 12px;color:var(--blue);letter-spacing:.06em}
+p{max-width:65ch;line-height:1.5}
+#msg{background:#0b072599;border-left:3px solid var(--gold);padding:8px 16px;margin:18px 0 14px}
+#msg p{margin:6px 0;font-size:15px;color:#cfd8ff}#msg a{color:var(--gold)}
+#msg textarea{background:#0d0a2a;color:#fff;border:1px solid #7df4;font-size:12px}
+.hint{font-size:13px;color:#8d9ad8;margin:6px 0}
+.panel{padding:16px 20px;margin-bottom:14px;background:linear-gradient(160deg,#1c1650d0,#0f0b30d0);border-left:3px solid var(--blue);box-shadow:inset 0 1px #fff2;backdrop-filter:blur(10px);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+.panel:nth-child(2){border-color:var(--red)}.panel:nth-child(3){border-color:var(--gold)}
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 12px;margin-bottom:8px}
+.f{display:grid;gap:4px;font-size:13px;color:var(--dim);margin:0 0 6px}
+button{font:800 16px var(--f);padding:12px 22px;border:0;cursor:pointer;background:var(--gold);color:#171233;margin:4px 8px 4px 0;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+button:hover{filter:brightness(1.12)}button:disabled{filter:grayscale(1);opacity:.6;cursor:wait}
+.ghost{background:#ffffff1a;color:#fff}
+.play{display:inline-block;margin:10px 0;filter:drop-shadow(0 0 14px #ffd23f66);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{filter:drop-shadow(0 0 30px #ffd23fcc)}}
+@media(prefers-reduced-motion:reduce){.play{animation:none}}
+#go{font:italic 900 clamp(28px,3.6vw,46px) var(--f);padding:14px 64px 14px 52px;margin:0;background:linear-gradient(100deg,var(--gold),#ff9f1c);clip-path:polygon(18px 0,100% 0,calc(100% - 18px) 100%,0 100%)}
+select,input[type=number]{width:100%;font:inherit;font-size:16px;color:#fff;background:#0d0a2acc;border:1px solid #7df3;border-radius:4px;padding:9px 12px}
+select{appearance:none;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237df' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+option{background:#14103a}
+input[type=file]{font-size:13px;color:var(--dim);max-width:100%;margin-bottom:6px}
+::file-selector-button{font:inherit;background:#ffffff1a;color:#fff;border:0;padding:8px 12px;margin-right:10px;cursor:pointer}
+.sw{display:flex;align-items:center;padding:5px 0;cursor:pointer;font-size:15px}
+input[type=checkbox]{appearance:none;flex:none;width:42px;height:22px;border-radius:11px;background:#2a2556;position:relative;margin:0 10px 0 0;cursor:pointer;transition:background .15s}
+input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#9aa7d8;transition:left .15s}
+input[type=checkbox]:checked{background:#1b6fd6}input[type=checkbox]:checked::after{left:23px;background:#fff}
+.safe{padding:10px 14px;background:#ff3b5c26;border-left:3px solid var(--red);font-size:15px;margin-bottom:6px}
+.safe:has(:checked){background:#39d98a26;border-color:#39d98a}
+</style>
+<div id="cur" hidden></div><button id="pb" hidden style="position:fixed;left:12px;bottom:12px;z-index:8">II</button><div id="hud"></div><div id="say"></div><div id="entr"></div><div id="en"></div><canvas id="c" width="960" height="720"></canvas>
+<div id="menu"><section class="hero"><h1>Master Saber</h1><div id="msg">
+<p>Punch red with your right hand and blue with your left. Kick green, squat under orange bars, reach up for purple and lean away from walls.</p>
+<p>Clear 2 m × 2 m of floor and stand 2–3 m back with your whole body visible. This is not medical advice. Stop if you feel pain or dizziness. Video stays on your device.</p></div>
+<label class="sw safe"><input type="checkbox" id="safe"> My floor is clear, nothing is overhead, I have non-slip footing and water nearby.</label>
+<div class="play"><button id="go">Start game</button></div>
+<div><button id="stats" class="ghost">My stats</button></div>
+<label class="f" style="max-width:200px"><span>Language</span><select id="lang"><option value="en">English</option><option value="th">ไทย</option></select></label>
+<p class="hint">After the first game, hold your right hand over a control to use it. Cross your arms to pause, raise both hands to resume.</p><p class="hint">Press P to pause, Q to end the session. Press [ or ] during play to make hits count earlier or later.</p></section>
+<section class="grid">
+<div class="panel"><h2>Session</h2><div class="g2">
+<label class="f"><span>Difficulty</span><select id="diff"><option>Easy</option><option selected>Normal</option><option>Hard</option></select></label>
+<label class="f"><span>Mode</span><select id="mode"><option value="song">Workout</option><option value="quick">Quick break (4 min)</option><option value="zen">Zen stretch</option><option value="endless">Endless</option></select></label>
+<label class="f"><span>Arms</span><select id="arm"><option value="">Both arms</option><option value="L">Left arm only</option><option value="R">Right arm only</option></select></label>
+<label class="f"><span>Program</span><select id="prog"><option value="">Choose (optional)</option><option>Desk break</option><option>Morning wake-up</option><option>Cardio burn</option><option>Senior-friendly</option><option>Core &amp; mobility</option></select></label>
+<label class="f"><span>Weight (kg)</span><input type="number" id="kg" value="60" min="30" max="200"></label></div>
+<label class="sw"><input type="checkbox" id="adapt" checked> Auto difficulty</label><label class="sw"><input type="checkbox" id="seat"> Seated</label><label class="sw"><input type="checkbox" id="low"> Low impact</label></div>
+<div class="panel"><h2>Music and timing</h2><label class="f"><span>Your MP3 (optional, stays on this device)</span><input type="file" id="mp3" accept="audio/*"></label>
+<div class="g2"><label class="f"><span>Sync offset (ms)</span><input type="number" id="off" value="0" step="20"></label><label class="f"><span>Map variation</span><input type="number" id="var" value="1" min="1"></label>
+<label class="f"><span>BPM (optional)</span><input type="number" id="bpmo"></label><label class="f"><span>Hit timing (ms, minus = earlier)</span><input type="number" id="adj" value="0" step="10"></label></div>
+<label class="sw"><input type="checkbox" id="retime"> Redo timing calibration (do this after switching to Bluetooth headphones)</label></div>
+<div class="panel"><h2>Display and access</h2><div class="g2">
+<label class="f"><span>Theme</span><select id="theme"><option>Neon</option><option>Sunset</option><option>Forest</option><option>High contrast</option></select></label>
+<label class="f"><span>Text size</span><select id="ts"><option value="">Text size</option><option value="44">Large</option><option value="64">Huge</option></select></label></div>
+<label class="sw"><input type="checkbox" id="avatar" checked> Avatar</label><label class="sw"><input type="checkbox" id="demo" checked> Move demos</label><label class="sw"><input type="checkbox" id="cam"> Camera window</label><label class="sw"><input type="checkbox" id="cb"> Color-blind colors</label><label class="sw"><input type="checkbox" id="swap"> Mirror left/right</label>
+<label class="f"><span>VRM avatar (optional, stays on this device)</span><input type="file" id="vrmf" accept=".vrm"></label>
+<div class="g2"><label class="f"><span>Avatar view</span><select id="avview"><option value="back">Behind you</option><option value="mirror">Mirror (faces you)</option></select></label><div><button id="vrmx" class="ghost" hidden>Remove VRM</button></div></div>
+<p class="hint" id="vrmn"></p>
+<label class="f"><span>Load a saved beatmap (optional, advanced)</span><input type="file" id="bm" accept=".json"></label></div>
+</section></div>
+<script>setTimeout(()=>{if(!window.msReady)document.getElementById("msg").innerHTML="<p>The game files did not load. Start it with start.bat (not by double-clicking index.html), make sure the lib folder sits next to index.html, then press F12 and read the Console error.</p>"},3000)</script>
+<script type="importmap">{"imports":{"three":"./lib/three/build/three.module.js","three/addons/":"./lib/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+window.msReady=1;const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d'),video=document.createElement('video');
+const CDN='./lib/mediapipe';
+const D={Easy:{bpm:80,every:4,travel:2.4,win:.4,r:.55,depth:.2,lean:.25},
+Normal:{bpm:105,every:2,travel:1.8,win:.3,r:.45,depth:.3,lean:.32},
+Hard:{bpm:128,every:2,travel:1.3,win:.23,r:.36,depth:.4,lean:.4}};
+const COL={R:'#ff3b5c',L:'#2fa8ff',kick:'#39d98a',squat:'#ff9f1c',stretch:'#b967ff',wall:'#ff3b5c',up:'#ff7ad9',double:'#ffd23f',jack:'#ffffff',knee:'#b6f23d',clap:'#b967ff',step:'#27e0d0',hook:null,cross:null,lunge:'#ffb347',balance:'#8affc1',bend:'#c58cff',chest:'#ff9de2',jump:'#ffe14d',bomb:'#555a66',press:'#ff8a5c',sidekick:'#5cff9d',heel:'#9dff5c',twist:'#5cc8ff',wallsit:'#ffa94d',lateral:'#7dd3fc',circles:'#c4b5fd',march:'#a3e635',highknee:'#fde047',shoulders:'#a5b4fc',sit:'#fdba74',pillar:'#ff3b5c',gap:'#ff3b5c',lowbar:'#ffe14d'};
+const HOLD={balance:3,bend:2,chest:2,wallsit:3,lateral:1,circles:4,march:4,shoulders:4},LEGS=['wallsit','sidekick','heel','squat','kick','knee','jack','step','lunge','balance','jump','march','highknee','lowbar'],OBS=['wall','pillar','gap','lowbar'];
+const phone=matchMedia('(pointer:coarse)').matches;let wake=null,down=0,tip='',check={at:0,h:0,m:0},reach={s:1,u:.8},cal2,lag=null;
+try{const v=parseFloat(localStorage.mslag);if(v>=0&&v<=.4)lag=v}catch(e){}
+const hue=n=>COL[n.type]||COL[n.s];let song=null,src=null,W=120,C=0,END=0,vel={},map;
+let pose,ac,d,state='menu',P=null,base=null,notes=[],t0,beat,score,combo,best,hits,total,energy,lost=0,calStart=0,samples=[],upHold=0,end=0,prev={},last=0,lowerBody;
+
+let form=0,formN=0,formNow=1,ftip='',dens=1,fdt=.03,ft=0,jt=0;
+$('go').onclick=async()=>{
+  navigator.wakeLock?.request('screen').then(w=>wake=w).catch(()=>{});$('go').disabled=true;$('go').textContent='Loading…';
+  try{
+    if(!$('safe').checked)throw Error('tick the safety checklist first');d={...D[$('diff').value]};if($('low').checked)d.depth=Math.min(d.depth,.2);ac=ac||new AudioContext();await ac.resume();
+    if(!pose){
+      const v=await import(CDN+'/vision_bundle.mjs');
+      pose=await v.PoseLandmarker.createFromOptions(await v.FilesetResolver.forVisionTasks(CDN+'/wasm'),{runningMode:'VIDEO',baseOptions:{delegate:'GPU',
+        modelAssetPath:'lib/pose_landmarker_lite.task'}});
+      video.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:phone?640:960},height:{ideal:phone?480:720}}});video.playsInline=true;await video.play();
+      cv.width=video.videoWidth;cv.height=video.videoHeight;requestAnimationFrame(loop);
+    }
+    src&&src.stop();src=null;song=null;const file=$('mp3').files[0]||libFile;
+    if(file){$('go').textContent='Analyzing beats…';await new Promise(r=>setTimeout(r,50));song=await analyze(file)}
+    $('menu').hidden=true;state='cal';samples=[];calStart=0;
+  }catch(e){$('msg').innerHTML='<p>Could not start: '+e.message+'. Check camera permission and that lib/pose_landmarker_lite.task exists (start.bat downloads it once), then try again.</p>';pose=null}
+  $('go').disabled=false;$('go').textContent='Start game';
+};
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();
+  if(k=='q'&&(state=='play'||state=='pause')){ac.resume();finish(Math.max(0,ac.currentTime-t0));return}
+  if(k=='['||k==']'){$('adj').value=+$('adj').value+(k==']'?20:-20);ft=performance.now()+1500;return}
+  if(k!='p')return;
+  if(state=='play'){state='pause';ac.suspend()}else if(state=='pause'){state='play';lost=0;ac.resume()}});
+
+const F=[];
+function read(){
+  const r=pose.detectForVideo(video,performance.now()).landmarks[0];
+  if(!r)return null;
+  const t=performance.now()/1000,p=r.map((q,i)=>{const x=(1-q.x)*cv.width,y=q.y*cv.height;let f=F[i];
+    if(!f||t-f.t>.5)f=F[i]={x,y,dx:0,dy:0,t};else{const h=Math.max(t-f.t,.001),al=c=>1/(1+1/(6.283*c*h));
+      for(const [k,v] of [['x',x],['y',y]]){f['d'+k]+=al(1)*((v-f[k])/h-f['d'+k]);f[k]+=al(3+.05*Math.abs(f['d'+k]))*(v-f[k])}f.t=t}
+    return{x:f.x,y:f.y,v:q.visibility}});
+  return [0,11,12,23,24].every(i=>p[i].v>.5)?p:null;
+}
+const mid=(p,a,b)=>({x:(p[a].x+p[b].x)/2,y:(p[a].y+p[b].y)/2});
+
+function calibrate(now){
+  const lc=calibrate.c||(calibrate.c=document.createElement('canvas'));lc.width=lc.height=16;const lx=lc.getContext('2d');lx.drawImage(video,0,0,16,16);
+  const px=lx.getImageData(0,0,16,16).data;let br=0;for(let i=0;i<px.length;i+=4)br+=px[i]+px[i+1]+px[i+2];calibrate.dark=br/(px.length/4*3)<50;
+  if(!P){calStart=0;samples=[];return text('Step back until your head and hips are visible',.5)}
+  calStart=calStart||now;
+  const s=mid(P,11,12),h=mid(P,23,24);
+  samples.push({kl:P[25].y,kr:P[26].y,sw:Math.abs(P[11].x-P[12].x),x:h.x,y:h.y,sx:s.x,sy:s.y,L:Math.hypot(s.x-h.x,s.y-h.y),ny:P[0].y,al:P[27].y,ar:P[28].y,leg:Math.min(P[27].v,P[28].v)});
+  text('Stand tall, arms down: '+Math.ceil(3-(now-calStart)/1000)+(calibrate.dark?'  (room is dark, add light)':''),.5);
+  if(now-calStart<3000)return;
+  base={};for(const k in samples[0])base[k]=samples.reduce((a,q)=>a+q[k],0)/samples.length;
+  lowerBody=base.leg>.5&&!$('seat').checked;state='reach';cal2={start:now,s:0,u:0};
+}
+
+async function analyze(file){
+  const buf=await ac.decodeAudioData(await file.arrayBuffer());
+  if(buf.duration<45||buf.duration>600)throw Error('use a song between 45 seconds and 10 minutes');
+  const sr=22050,hop=256,band=async(type,f)=>{const o=new OfflineAudioContext(1,Math.ceil(buf.duration*sr),sr),a=o.createBufferSource(),q=o.createBiquadFilter();
+    a.buffer=buf;q.type=type;q.frequency.value=f;a.connect(q).connect(o.destination);a.start();
+    const x=(await o.startRendering()).getChannelData(0),e=[];for(let i=0;i+hop<=x.length;i+=hop){let v=0;for(let j=i;j<i+hop;j++)v+=x[j]*x[j];e.push(Math.sqrt(v/hop))}
+    const top=[...e].sort((a,b)=>a-b)[e.length*.95|0]||1;return e.map(v=>Math.min(v/top,1))};
+  const low=await band('lowpass',150),mid=await band('bandpass',700),high=await band('highpass',2000);
+  const on=low.map((v,i)=>i?[low,mid,high].reduce((a,b)=>a+Math.max(0,b[i]-b[i-1]),0):0),fps=sr/hop;
+  // tempo by autocorrelation, then beat phase by comb sum
+  let bpm=100,bs=-1;for(let b=70;b<=180;b+=.5){const lag=fps*60/b;let v=0;for(let i=Math.ceil(lag);i<on.length;i++)v+=on[i]*on[Math.round(i-lag)];v*=1-Math.abs(b-115)/400;if(v>bs){bs=v;bpm=b}}
+  if(+$('bpmo').value>=50)bpm=+$('bpmo').value;const per=fps*60/bpm;let phase=0;bs=-1;for(let p=0;p<per;p++){let v=0;for(let i=p;i<on.length-1;i+=per)v+=on[Math.round(i)]||0;if(v>bs){bs=v;phase=p}}
+  if(!(+$('bpmo').value>=50)){let bb=-1,b0=bpm; // fine tempo search: a 0.25 BPM error would drift a whole beat over 4 minutes
+    for(let b=b0-.6;b<=b0+.6;b+=.05){const pr=fps*60/b;for(let p=0;p<pr;p+=.5){let v=0;for(let i=p;i<on.length-1;i+=pr)v+=on[Math.round(i)]||0;if(v>bb){bb=v;bpm=b;phase=p}}}}
+  return{buf,low,mid,high,on,fps,bpm,phase,seed:file.size};
+}
+
+function generate(){
+  const {low,mid,high,on,fps,bpm,phase,seed,buf}=song,L=$('diff').value,dur=buf.duration;
+  let r=(seed+7919*(+$('var').value||1))%2147483647||1;const rnd=()=>(r=r*48271%2147483647)/2147483647;
+  const gap={Easy:1.4,Normal:.85,Hard:.55}[L]*dens,every={Easy:22,Normal:12,Hard:8}[L],beatS=60/bpm,step=beatS/(L=='Easy'?1:2);
+  const at=(a,t)=>{let v=0;for(let i=Math.round(t*fps)-2;i<=t*fps+2;i++)v=Math.max(v,a[i]||0);return v};
+  const grid=[];for(let t=phase/fps;t<dur-1;t+=step)if(t>3){const k=Math.round((t-phase/fps)/beatS*2);
+    grid.push({t,score:.5*at(on,t)+.3*(k%8==0?1:k%2==0?.6:0)+.2*at(mid,t)})}
+  // energy per 4-beat bar, smoothed, then ranked into quiet / normal / loud sections
+  const barS=beatS*4,raw=[];for(let t=phase/fps;t<dur;t+=barS){let v=0,c=0;for(let i=Math.round(t*fps);i<(t+barS)*fps&&i<low.length;i++,c++)v+=low[i]+mid[i]+high[i];raw.push(v/(c||1))}
+  const sm=raw.map((v,i)=>((raw[i-1]??v)+v+(raw[i+1]??v))/3),rank=[...sm].sort((a,b)=>a-b),q1=rank[rank.length*.25|0],q3=rank[rank.length*.7|0];
+  const barOf=t=>Math.max(0,Math.floor((t-phase/fps)/barS)),level=i=>sm[i]<=q1?0:sm[i]>=q3?2:1;
+  const cut=[...grid].map(g=>g.score).sort((a,b)=>a-b)[grid.length*({Easy:.5,Normal:.45,Hard:.3}[L])|0];
+  let last=0,obs=W,side=0,squats=0,legs=[],pt='',sitT=W;const out=[];
+  for(const g of grid){
+    const t=g.t,gentle=t<W||t>C;const bar=barOf(t),lv=level(bar),rest=bar%(L=='Easy'?4:8)==(L=='Easy'?3:7);
+    if(!gentle&&rest)continue;
+    if(g.score<cut||t-last<(gentle?Math.max(2,gap*2):gap*[1.6,1,.9][lv]))continue;
+    const rise=!gentle&&lv<2&&level(bar+1)==2&&t-obs>6;
+    let e=0;for(let i=Math.round(t*fps);i<(t+2)*fps;i++)e+=(low[i]||0)+(mid[i]||0);e/=4*fps;
+    let type;
+    if(gentle)type=t>C?(rnd()<.4?'shoulders':rnd()<.5?'stretch':'clap'):(rnd()<.2?'circles':rnd()<.8?'punch':'stretch');
+    else if(rise){type='squat';obs=t}
+    else if($('seat').checked&&t-sitT>75&&lv==1){type='sit';sitT=t}
+    else if(t-obs>every){type=e<.35?'squat':rnd()<.5?'wall':'step';obs=t}
+    else if(lv==0)type=rnd()<.5?'stretch':'clap';
+    else if(at(low,t)>at(mid,t))type=['squat','kick','knee','jack','punch'][rnd()*5|0];
+    else if(at(high,t)>.7&&L!='Easy')type='up';
+    else type=['punch','punch','punch','up','double'][rnd()*(L=='Easy'?3:5)|0];
+    type=allow(t<W||t>C?type:variant(type,rnd()));
+    // no jump right after a squat, lunge or another jump: swap it for a lean dodge
+    if(['lowbar','jump'].includes(type)&&['lowbar','jump','squat','lunge','wallsit'].includes(pt))type='pillar';
+    // fatigue budget: limit leg moves per minute and squats in a row
+    legs=legs.filter(x=>t-x<60);
+    if(LEGS.includes(type)){if(legs.length>={Easy:8,Normal:14,Hard:22}[L]||(type=='squat'&&squats>=2))type='punch';else legs.push(t)}
+    squats=type=='squat'?squats+1:0;pt=type;
+    out.push({t,type,s:(side^=1)?'R':'L',hold:HOLD[type]});last=t+(HOLD[type]||0)+(['squat','wall','step','jack','stretch','pillar','gap','lowbar'].includes(type)?.6:0)+(type=='sit'?1.5:0);
+  }
+  return out;
+}
+function variant(t,r){const hard=$('diff').value=='Hard',easy=$('diff').value=='Easy';
+  if(t=='punch'&&!easy&&r<.35)return r<.18?'hook':'cross';
+  if(t=='squat'&&!easy&&r<.35)return 'lunge';
+  if(t=='squat'&&!easy&&r>=.35&&r<.5)return 'wallsit';
+  if(t=='kick'&&!easy&&r<.3)return 'sidekick';
+  if(t=='knee'&&!easy&&r<.3)return 'heel';
+  if(t=='knee'&&easy&&r>=.5)return 'march';
+  if(t=='knee'&&!easy&&r>=.6&&r<.8)return 'highknee';
+  if(t=='knee'&&!easy&&r>=.8)return 'march';
+  if(t=='clap'&&!easy&&r<.4)return r<.2?'press':'twist';
+  if(t=='stretch'&&r<.8)return['bend','chest','balance','lateral'][r*5|0];
+  if(t=='knee'&&hard&&r<.4)return 'jump';
+  if(t=='wall'&&hard){if(r<.25)return 'bomb';if(r<.45)return 'pillar';if(r<.65)return 'gap';if(r<.8)return 'lowbar'}
+  if(t=='wall'&&!easy&&!hard&&r<.4)return 'pillar';
+  return t}
+function allow(t){
+  if(t=='jump'&&$('low').checked)t='clap';
+  if(t=='lowbar'&&($('low').checked||!lowerBody))t='pillar';
+  if(!lowerBody&&['lunge','balance','jump','wallsit','sidekick','heel'].includes(t))return 'clap';
+  if(!lowerBody&&['squat','kick','knee','jack','step','march','highknee'].includes(t))return $('seat').checked&&t!='jack'?'clap':'punch';
+  return t=='jack'&&$('low').checked?'clap':t;
+}
+
+function reachTest(now){
+  const e=now-cal2.start,L=base.L;text(e<4000?'Stretch both arms out to the sides':'Now reach both arms up high');
+  if(P)for(const i of [15,16]){if(P[i].v<.5)continue;
+    if(e<4000)cal2.s=Math.max(cal2.s,Math.abs(P[i].x-base.sx)/L);else cal2.u=Math.max(cal2.u,(base.sy-P[i].y)/L)}
+  if(e<8000)return;
+  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+  reach={s:clamp(cal2.s*.75,.7,1.4),u:clamp(cal2.u*.7,.5,1.2)};
+  if(lag===null||$('retime').checked){state='lat';cal2={t:ac.currentTime+2,n:0,hits:[],armed:true};
+    for(let i=0;i<10;i++){const o=ac.createOscillator(),a=ac.createGain(),at=cal2.t+i;o.frequency.value=660;a.gain.value=.2;o.connect(a).connect(ac.destination);o.start(at);o.stop(at+.07)}}
+  else{build();state='play'}
+}
+function latencyTest(){
+  const x=ac.currentTime-cal2.t,fast=Math.max(prev[15]||0,prev[16]||0);
+  text('Punch on every beep  '+(x<0?'':'●'.repeat(x%1<.15?3:1)));
+  if(fast<1.2)cal2.armed=true;
+  else if(fast>2.5&&cal2.armed){cal2.armed=false;const off=x-Math.round(x-.15);if(x>1.5&&off>-.1&&off<.45)cal2.hits.push(off)}
+  if(x<9.8)return;
+  const h=cal2.hits.sort((a,b)=>a-b);
+  lag=h.length>=4?Math.max(0,Math.min(.4,h[h.length>>1])):.12;
+  if(h.length>=4)try{localStorage.mslag=lag}catch(e){}
+  build();state='play';
+}
+
+function shape(){
+  const zen=$('mode').value=='zen',arm=$('arm').value,calm=['stretch','circles','bend','shoulders','chest','lateral','clap'];
+  if(zen){let free=0;notes=notes.filter(n=>n.t>=free&&(free=n.t+5));notes.forEach((n,i)=>{n.type=calm[i%calm.length];n.hold=HOLD[n.type]})}
+  if(arm)for(const n of notes){
+    if(['double','clap','chest','jack','press','twist','lateral'].includes(n.type)){n.type='punch';n.hold=0}
+    if(['punch','hook','cross','up','bend'].includes(n.type))n.s=arm}
+}
+function adapt(now){
+  if(!$('adapt').checked||now<check.at||now>=C)return;
+  const h=hits-check.h,m=notes.filter(n=>n.res==2).length-check.m,n=h+m;
+  check={at:now+30,h:hits,m:check.m+m};if(n<8)return;
+  const acc=h/n,base_=D[$('diff').value];
+  if(acc>.95)d.travel=Math.max(base_.travel*.75,d.travel*.92);
+  else if(acc<.6){d.travel=Math.min(base_.travel*1.3,d.travel*1.1);
+    let i=0;for(const q of notes)if(!q.res&&q.t>now+d.travel&&q.t<now+30&&i++%3==2){q.res=3;total--}}
+}
+
+let custom=null;
+const loadMap=txt=>{try{const m=JSON.parse(txt),ok=['punch','kick','squat','stretch','wall',...Object.keys(COL)];
+  custom=m.notes.filter(n=>Number.isFinite(n.t)&&ok.includes(n.type)&&!['R','L'].includes(n.type)).map(n=>({t:n.t,type:n.type,side:n.side=='L'?'L':'R'})).sort((a,b)=>a.t-b.t);
+  if(!custom.length)throw 0}catch(x){custom=null;alert('That file has no usable notes.')}};
+$('bm').onchange=async e=>loadMap(await e.target.files[0].text());
+const TH={'Move demos':'ตัวอย่างท่า','Demo':'ตัวอย่าง','VRM avatar (optional, stays on this device)':'อวาตาร์ VRM (ไม่บังคับ เก็บไว้ในอุปกรณ์นี้เท่านั้น)','Avatar view':'มุมมองอวาตาร์','Behind you':'ด้านหลังคุณ','Mirror (faces you)':'กระจก (หันหน้าหาคุณ)','Remove VRM':'ลบ VRM','Loading avatar…':'กำลังโหลดอวาตาร์…','Avatar loaded: ':'โหลดอวาตาร์แล้ว: ','Could not load that avatar: ':'โหลดอวาตาร์ไม่ได้: ','Start game':'เริ่มเกม','My stats':'สถิติของฉัน','Seated':'นั่งเล่น','Low impact':'แรงกระแทกต่ำ','Auto difficulty':'ปรับความยากอัตโนมัติ','Avatar':'ตัวละคร','Camera window':'หน้าต่างกล้อง',
+'Step back until your head and hips are visible':'ถอยหลังจนเห็นศีรษะและสะโพก','Stand tall, arms down':'ยืนตรง แขนแนบลำตัว','Stretch both arms out to the sides':'กางแขนทั้งสองข้าง','Now reach both arms up high':'ชูแขนทั้งสองขึ้นสูง','Punch on every beep':'ต่อยตามเสียงบี๊บ',
+'Paused. Press P to continue':'หยุดชั่วคราว ชูมือสองข้างเพื่อเล่นต่อ','Are you OK?':'คุณโอเคไหม','Step back a little':'ถอยหลังอีกนิด','Push your knees out':'ดันเข่าออก','Chest up':'อกตั้งขึ้น','Go a little deeper':'ลงลึกอีกนิด','Extend the arm fully':'เหยียดแขนให้สุด','Lift the knee higher':'ยกเข่าให้สูงขึ้น',
+'My floor is clear, nothing is overhead, I have non-slip footing and water nearby.':'พื้นโล่ง ไม่มีสิ่งของเหนือศีรษะ พื้นไม่ลื่น และมีน้ำดื่มใกล้ตัว',
+'Punch red with your right hand and blue with your left. Kick green, squat under orange bars, reach up for purple and lean away from walls.':'ต่อยสีแดงด้วยมือขวา สีน้ำเงินด้วยมือซ้าย เตะสีเขียว ย่อตัวหลบแถบสีส้ม ชูแขนเมื่อเจอสีม่วง และเอนตัวหลบกำแพง',
+'Clear 2 m × 2 m of floor and stand 2–3 m back with your whole body visible. This is not medical advice. Stop if you feel pain or dizziness. Video stays on your device.':'เคลียร์พื้นที่ 2 × 2 เมตร ยืนห่าง 2–3 เมตรให้เห็นทั้งตัว ไม่ใช่คำแนะนำทางการแพทย์ หยุดทันทีหากเจ็บหรือเวียนศีรษะ วิดีโออยู่ในเครื่องของคุณเท่านั้น'};
+const tr=m=>{if($('lang').value=='th')for(const k in TH)m=m.replace(k,TH[k]);return m};
+function language(){const w=document.createTreeWalker($('menu'),NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){n.en??=n.data;const k=n.en.trim();n.data=$('lang').value=='th'&&TH[k]?n.en.replace(k,TH[k]):n.en}
+  try{localStorage.mslang=$('lang').value}catch(e){}}
+$('lang').onchange=language;try{if(localStorage.mslang=='th'){$('lang').value='th';language()}}catch(e){}
+const pause=()=>{if(state=='play'){state='pause';ac.suspend()}else if(state=='pause'){state='play';lost=0;ac.resume()}};
+$('pb').onclick=pause;document.addEventListener('visibilitychange',()=>{if(document.hidden&&state=='play')pause()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+function build(){
+  const off=+$('off').value/1000;score=combo=best=hits=0;energy=100;form=formN=0;formNow=1;ftip='';dens=1;prev={};vel={};upHold=0;lost=0;beat=0;
+  if(song){
+    const dur=song.buf.duration;W=Math.min(60,dur*.2);C=dur-W;END=dur+1;notes=generate();for(let k=0;k<3&&notes.length&&bot(notes)<.95;k++){dens*=1.25;notes=generate()}notes.forEach(n=>n.t+=off);
+    t0=ac.currentTime+3;src=ac.createBufferSource();src.buffer=song.buf;src.connect(ac.destination);src.start(t0);
+  }else{
+    const m=$('mode').value,main=m=='quick'?120:m=='endless'?3600:{Easy:180,Normal:360,Hard:660}[$('diff').value],spb=60/d.bpm;W=m=='quick'?60:120;C=W+main;END=C+123;notes=[];
+    const cyc=['punch','punch','up','squat','punch','double','kick','punch','knee','wall','clap','jack','punch','step','stretch','punch'];
+    for(let t=4,i=0;t<C+120;i++){
+      let type=allow(t<W?(i%4==3?'circles':'punch'):t>=C?(i%3==0?'shoulders':i%2?'stretch':'clap'):variant(cyc[i%cyc.length],(i*.618)%1));
+      if(t>=W&&t<C&&i%10==7&&$('seat').checked)type='sit';
+      notes.push({t,type,s:(i+(i/cyc.length|0))%2?'R':'L',hold:HOLD[type]});
+      t+=(HOLD[type]||0)+(type=='sit'?2:0)+(t>=C?6:spb*(t<W?4:d.every+(type=='punch'?0:2)));
+    }
+    t0=ac.currentTime;
+  }
+  if(custom)notes=custom.map(n=>({t:n.t+(song?off:0),type:n.type,s:n.side,hold:HOLD[n.type]}));
+  if(custom&&!song)END=notes[notes.length-1].t+3;
+  if($('swap').checked)for(const n of notes)n.s=n.s=='R'?'L':'R';
+  shape();total=notes.length;check={at:30,h:0,m:0};map=JSON.stringify({bpm:song?song.bpm:d.bpm,notes:notes.map(({t,type,s})=>({t:+t.toFixed(2),type,side:s}))});
+}
+
+function tone(f,at,len,vol,type='sine',to){const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,at);if(to)o.frequency.exponentialRampToValueAtTime(to,at+len);
+  a.gain.setValueAtTime(vol,at);a.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(a).connect(ac.destination);o.start(Math.max(at,ac.currentTime));o.stop(at+len)}
+function music(){
+  if(song)return;
+  const spb=60/d.bpm,zen=$('mode').value=='zen',bass=[55,55,43.65,49],scale=[440,523,587,659,784];
+  while(beat*spb<ac.currentTime-t0+.2){
+    const at=t0+beat*spb,root=bass[(beat/8|0)%4];
+    if(zen){if(beat%4==0)for(const m of [4,5,6])tone(root*m,at,spb*4,.06)}
+    else{tone(140,at,.18,.3,'sine',45);tone(root*2,at+spb/2,spb*.4,.09,'sawtooth');tone(9000,at+spb/2,.03,.03,'square');
+      if(beat%2==0)tone(scale[(beat*3+(beat/16|0))%5],at,spb*.8,.05,'triangle')}
+    beat++;
+  }
+}
+function ding(f){const o=ac.createOscillator(),a=ac.createGain();o.frequency.value=f;a.gain.value=.15;o.connect(a).connect(ac.destination);o.start();o.stop(ac.currentTime+.08)}
+
+// where a block should be hit, measured in torso lengths from the calibrated body
+function target(n){const L=base.L,k=n.s=='R'?1:-1;
+  if(n.type=='pillar'||n.type=='gap'||n.type=='lateral'||n.type=='shoulders')return{x:base.x,y:base.sy};
+  if(n.type=='lowbar')return{x:base.x,y:base.y+1.2*L};
+  if(n.type=='circles')return{x:base.sx,y:base.sy-.3*L};
+  if(n.type=='march')return{x:base.x,y:base.y+.2*L};
+  if(n.type=='highknee')return{x:base.x+k*.4*L,y:base.y};
+  if(n.type=='sit')return{x:base.x,y:base.y};
+  if(n.type=='hook')return{x:base.sx+k*1.3*reach.s*L,y:base.sy};
+  if(n.type=='cross'||n.type=='bomb')return{x:base.sx-(n.type=='cross'?k*.6:-k*.9)*L,y:base.sy};
+  if(n.type=='lunge')return{x:base.x+k*.6*L,y:base.y+.4*L};
+  if(n.type=='jump')return{x:base.x,y:base.y+1.2*L};
+  if(n.type=='balance'||n.type=='chest'||n.type=='bend')return{x:base.x+(n.type=='bend'?k*.8*L:0),y:base.sy-(n.type=='bend'?L:0)};
+  if(n.type=='punch')return{x:base.sx+k*reach.s*L,y:base.sy};
+  if(n.type=='up')return{x:base.sx+k*.7*reach.s*L,y:base.sy-reach.u*L};
+  if(n.type=='double')return{x:base.sx,y:base.sy};
+  if(n.type=='knee')return{x:base.x+k*.4*L,y:base.y+.2*L};
+  if(n.type=='press'||n.type=='twist')return{x:base.x,y:base.sy-(n.type=='press'?.9:0)*L};
+  if(n.type=='sidekick'||n.type=='heel')return{x:base.x+k*(n.type=='heel'?.3:1.1)*L,y:base.y+.6*L};
+  if(n.type=='wallsit')return{x:base.x,y:base.ny+.1*L};
+  if(n.type=='clap'||n.type=='jack')return{x:base.x,y:base.ny-.6*L};
+  if(n.type=='kick')return{x:base.x+k*.8*L,y:base.y+.7*L};
+  if(n.type=='squat')return{x:base.x,y:base.ny+.1*L};
+  if(n.type=='stretch')return{x:base.x,y:base.ny-.7*L};
+  return{x:base.x+k*1.3*L,y:base.sy}}
+
+function done(n,dt){
+  const L=base.L;
+  if(n.type=='punch'){const w=n.s=='R'?16:15,q=target(n);
+    return P[w].v>.5&&(prev[w]||0)>1.2&&Math.hypot(P[w].x-q.x,P[w].y-q.y)<d.r*L}
+  if(n.type=='kick'){const i=n.s=='R'?28:27;return P[i].v>.5&&((n.s=='R'?base.ar:base.al)-P[i].y)/L>.35}
+  if(n.type=='squat')return (mid(P,23,24).y-base.y)/L>d.depth;
+  if(n.type=='stretch')return upHold>.5;
+  const high=i=>P[i].v>.5&&P[i].y<P[0].y-.1*L,near=(w,x,y)=>P[w].v>.5&&Math.hypot(P[w].x-x,P[w].y-y)<d.r*L;
+  if(n.type=='hook'||n.type=='cross'){const w=n.s=='R'?16:15,q=target(n);return (prev[w]||0)>1&&near(w,q.x,q.y)}
+  if(n.type=='bomb'){const q=target(n);return near(15,q.x,q.y)||near(16,q.x,q.y)}
+  const ang=(a,b,c)=>{const x1=P[a].x-P[b].x,y1=P[a].y-P[b].y,x2=P[c].x-P[b].x,y2=P[c].y-P[b].y;return Math.acos(Math.max(-1,Math.min(1,(x1*x2+y1*y2)/((Math.hypot(x1,y1)*Math.hypot(x2,y2))||1))))*57.3},
+    hipX=(mid(P,23,24).x-base.x)/L,shX=(mid(P,11,12).x-base.sx)/L;
+  // obstacles: the pillar is dodged by leaning or stepping either way, the low bar by a hop or a side step,
+  // the narrow gap is a penalty block (like a bomb): it only hurts if you drift out of the middle
+  if(n.type=='pillar')return Math.abs(shX)>d.lean||Math.abs(hipX)>.45;
+  if(n.type=='gap')return Math.abs(shX)>d.lean*.8||Math.abs(hipX)>.5;
+  if(n.type=='lowbar')return (base.y-mid(P,23,24).y)/L>.15||Math.abs(hipX)>.45;
+  if(n.type=='lateral')return (P[15].x-base.sx)*(P[16].x-base.sx)<0&&[[15,11,13],[16,12,14]].every(([w,s,e])=>P[w].v>.5&&P[e].v>.5&&Math.abs(P[w].y-P[s].y)<.35*L&&Math.abs(P[w].x-base.sx)>.9*reach.s*L&&ang(s,e,w)>140);
+  if(n.type=='circles'){ // net rotation of an arm around its shoulder over the last 1.2 s: waving back and forth cancels out
+    let best=0;
+    for(const [w,s] of [[15,11],[16,12]]){if(P[w].v<.5||P[s].v<.5)continue;
+      const dx=P[w].x-P[s].x,dy=P[w].y-P[s].y,a=Math.atan2(dy,dx),k='a'+w;
+      if(n[k]!==undefined){let da=a-n[k];if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;n['c'+w]=(n['c'+w]||0)+da}
+      n[k]=a;const hs=n['h'+w]||(n['h'+w]=[]);hs.push([jt,n['c'+w]||0]);while(hs.length>1&&jt-hs[0][0]>1.2)hs.shift();
+      if(Math.hypot(dx,dy)>.55*L)best=Math.max(best,Math.abs((n['c'+w]||0)-hs[0][1]))}
+    return best>3.5}
+  if(n.type=='highknee'){const i=n.s=='R'?26:25;return P[i].v>.5&&((n.s=='R'?base.kr:base.kl)-P[i].y)/L>.6}
+  if(n.type=='march'){ // both knees must come up, and the stepping must be recent
+    n.up=n.up||[0,0];n.seen=n.seen||[0,0];
+    [25,26].forEach((k,i)=>{const u=P[k].v>.5&&((i?base.kr:base.kl)-P[k].y)/L>.28;if(u&&!n.up[i]){n.seen[i]=1;n.ts=jt}n.up[i]=u?1:0});
+    return !!(n.seen[0]&&n.seen[1])&&jt-n.ts<1.1}
+  if(n.type=='shoulders'){ // a shrug or roll: shoulders rise against their own slow average
+    const rel=(mid(P,23,24).y-mid(P,11,12).y)/L;n.sm=n.sm===undefined?rel:n.sm+(rel-n.sm)*.05;
+    const u=rel-n.sm>.035;if(u&&!n.u){n.cnt=(n.cnt||0)+1;n.ts=jt}n.u=u;return n.cnt>=1&&jt-n.ts<1.6}
+  if(n.type=='sit')return (base.y-mid(P,23,24).y)/L>.35; // seated mode only: stand up from the chair
+  const feet=Math.abs(P[27].x-P[28].x);
+  if(n.type=='lunge')return P[27].v>.5&&P[28].v>.5&&feet>1.5*base.sw&&(mid(P,23,24).y-base.y)/L>.15;
+  if(n.type=='balance')return P[27].v>.5&&P[28].v>.5&&Math.abs(P[27].y-P[28].y)/L>.25;
+  if(n.type=='jump')return (base.y-mid(P,23,24).y)/L>.15;
+  if(n.type=='chest')return P[15].v>.5&&P[16].v>.5&&Math.abs(P[15].x-P[16].x)>2.5*base.sw&&[15,16].every(i=>Math.abs(P[i].y-base.sy)<.4*L);
+  if(n.type=='bend'){const tilt=Math.atan(Math.abs(P[11].y-P[12].y)/Math.abs(P[11].x-P[12].x||1));return tilt>.2&&(high(15)||high(16))}
+  if(n.type=='up'){const w=n.s=='R'?16:15,q=target(n);return (vel[w]||0)>1&&near(w,q.x,q.y)}
+  if(n.type=='double')return near(16,base.sx+.8*reach.s*L,base.sy)&&near(15,base.sx-.8*reach.s*L,base.sy);
+  if(n.type=='knee'){const i=n.s=='R'?26:25;return P[i].v>.5&&((n.s=='R'?base.kr:base.kl)-P[i].y)/L>.3}
+  if(n.type=='clap')return high(15)&&high(16)&&Math.abs(P[15].x-P[16].x)<.45*L;
+  if(n.type=='jack')return high(15)&&high(16)&&Math.abs(P[27].x-P[28].x)>1.2*base.sw;
+  if(n.type=='step'){const m=(mid(P,23,24).x-base.x)/L;return (n.s=='R'?-m:m)>.45}
+  if(n.type=='press')return high(15)&&high(16)&&Math.abs(P[15].x-P[16].x)>.5*L;
+  if(n.type=='twist')return Math.abs(P[11].x-P[12].x)<.7*base.sw;
+  if(n.type=='wallsit')return (mid(P,23,24).y-base.y)/L>.25;
+  if(n.type=='sidekick'||n.type=='heel'){const i=n.s=='R'?28:27,k=n.s=='R'?26:25,lift=((n.s=='R'?base.ar:base.al)-P[i].y)/L,kl=((n.s=='R'?base.kr:base.kl)-P[k].y)/L;
+    return P[i].v>.5&&(n.type=='sidekick'?lift>.25&&Math.abs(P[i].x-base.x)/L>.7:lift>.35&&kl<.15)}
+  const shift=(mid(P,11,12).x-base.sx)/L; // wall on side s: lean the other way
+  return (n.s=='R'?-shift:shift)>d.lean;
+}
+
+const seen={},HELP={pillar:'New: pillar ahead, lean or step to either side',gap:'New: narrow gap, stay in the middle',lowbar:'New: low bar, hop over it or step aside',lateral:'New: raise both arms out to the sides',circles:'New: big slow arm circles',march:'New: march in place',highknee:'New: lift the knee to hip height',shoulders:'New: roll or shrug your shoulders',sit:'New: stand up and sit back down, only if that is safe for you',press:'New: push both hands overhead',twist:'New: turn your shoulders sideways',sidekick:'New: lift the leg out to the side',heel:'New: kick your heel back toward your seat',wallsit:'New: hold a half squat',hook:'New: swing the arm wide',cross:'New: punch across your body',up:'New: uppercut, hand rises high',lunge:'New: step into a lunge',balance:'New: stand on one leg, hold',bend:'New: lean sideways, one arm up',chest:'New: open both arms wide',jump:'New: jump',bomb:'Avoid the bomb with your hands',jack:'New: jumping jack',knee:'New: raise a knee',step:'New: step to the side',double:'New: both fists together',clap:'New: clap above your head'};
+const trunk=()=>Math.hypot(mid(P,11,12).x-mid(P,23,24).x,mid(P,11,12).y-mid(P,23,24).y)/base.L, // < 1 when the chest folds forward
+  ST=()=>({Easy:.5,Normal:.6,Hard:.7}[$('diff').value]||.6); // form feedback strictness: gentle, medium, strict
+function quality(n){const L=base.L,r=n.s=='R',w=r?16:15,sh=r?12:11;
+  if(['squat','lunge','wallsit'].includes(n.type)){const dq=n.type=='squat'?Math.min(1,(mid(P,23,24).y-base.y)/L/(d.depth*1.2)):1,lq=Math.min(1,Math.max(0,(trunk()-.6)/.3));return dq<=lq?[dq,'Go a little deeper']:[lq,'Chest up']}
+  if(['punch','up','hook','cross'].includes(n.type))return[Math.min(1,Math.hypot(P[w].x-P[sh].x,P[w].y-P[sh].y)/(reach.s*L*.9)),'Extend the arm fully'];
+  if(n.type=='kick')return[Math.min(1,((r?base.ar:base.al)-P[r?28:27].y)/L/.5),'Lift the knee higher'];
+  return[1,'']}
+function fq(n){const[q,t]=quality(n);formNow+=(q-formNow)*.25;form+=q;formN++;if(q<ST())ftip=t;return q}
+// bot: a human-like player that needs recovery time after each move; too many misses means the map is too dense
+function bot(ns){let ok=0,free=-9;for(const n of ns)if(n.t>=free){ok++;free=n.t+(n.hold||0)+(LEGS.includes(n.type)||OBS.includes(n.type)?.9:.45)}return ok/ns.length}
+function safety(dt,now){
+  tip='';if(!P)return;const L=base.L;
+  down=P[0].y>base.y?down+dt:0;
+  if(down>2){down=0;state='pause';ac.suspend();tip='Are you OK? '}
+  if(Math.abs(P[11].x-P[12].x)>1.5*base.sw)tip='Step back a little';
+  else if(lowerBody&&(mid(P,23,24).y-base.y)/L>.2&&P[25].v>.5&&P[27].v>.5&&Math.abs(P[25].x-P[26].x)<.7*Math.abs(P[27].x-P[28].x))tip='Push your knees out';
+  else if(lowerBody&&(mid(P,23,24).y-base.y)/L>.15&&trunk()<.75)tip='Chest up';
+  if(!tip&&formNow<ST())tip=ftip+'. ';
+}
+function play(dt){
+  if(!P){lost+=dt;if(lost>3){state='pause';ac.suspend()}}else lost=0;
+  music();d.win=Math.max(D[$('diff').value].win,2.5*fdt);
+  const now=ac.currentTime-t0-(ac.outputLatency||0),judge=now-lag-(+$('adj').value||0)/1000; // measured camera + reaction delay
+  jt=judge;
+  if(P){
+    upHold=({L:[15],R:[16]}[$('arm').value]||[15,16]).every(i=>P[i].v>.5&&P[i].y<P[0].y-.2*base.L)?upHold+dt:0;
+  }
+  for(const n of notes){
+    if(n.res)continue;
+    const h=n.hold||0,open=judge>=n.t-d.win&&judge<=n.t+h+d.win,ok=P&&open&&done(n,dt);
+    if(ok&&h)n.h=(n.h||0)+dt;
+    if(n.type=='bomb'||n.type=='gap'){if(ok){n.res=2;combo=0;energy=Math.max(0,energy-12);ding(120)}else if(judge>n.t+d.win){n.res=1;hits++;score+=50}}
+    else if(ok&&(!h||n.h>=h*.7)){
+      n.res=1;burst(n);const fv=fq(n);hits++;combo++;best=Math.max(best,combo);score+=Math.round((100+Math.min(combo,50)*2+h*50)*(1+.2*fv));energy=Math.min(100,energy+3);ding(880);
+    }else if(judge>n.t+h+d.win){n.res=2;combo=0;energy=Math.max(0,energy-6)}
+  }
+  safety(dt,now);for(const n of notes)if(n.t<now)seen[n.type]=1;
+  const nx=notes.find(n=>!n.res&&n.t>now&&n.t-now<d.travel+3&&!seen[n.type]);
+  const gn=$('demo').checked&&notes.find(n=>!n.res&&n.t>now&&n.t-now<d.travel+3&&!seen[n.type]&&GD[n.type]);
+  if(gn){if(gShow?.type!=gn.type)gT=0;gShow=gn}else gShow=null;gT+=dt;if(nx&&!tip)tip=(HELP[nx.type]||'')+' ';
+  cross=P&&P[15].v>.5&&P[16].v>.5&&P[15].x-P[16].x>.3*base.L&&P[15].y<mid(P,23,24).y?cross+dt:0;
+  if(cross>1.5){cross=0;state='pause';ac.suspend()}adapt(now);
+  if($('mode').value=='endless'&&!song&&energy<=0)return finish(now);
+  if(energy<=0){energy=40;state='pause';ac.suspend();tip='Take a break? '}
+  $('hud').textContent=(now<0?'Get ready':now<W?'Warm-up':now<C?'Main set':'Cool-down')+'   Score '+score+'   Combo '+combo+(now>=C?'   '+(now%10<4?'Breathe in':'Breathe out'):'')+(phone&&now>900?'   Phone warm? Consider a break':'')+(performance.now()<ft?'   Timing '+$('adj').value+' ms':'');$('en').style.width=energy*.4+'vw';
+  if(now>END)finish(now);
+}
+
+// 3D arena: 1 world unit = 1 torso length, hit plane at z=0
+const R=new T.WebGLRenderer({antialias:true});R.domElement.id='gl';if(phone)R.setPixelRatio(1);document.body.prepend(R.domElement);
+const sc=new T.Scene(),cam=new T.PerspectiveCamera(65,1,.1,120),fx=new EffectComposer(R);
+sc.background=new T.Color('#0b0725');sc.fog=new T.Fog('#0b0725',15,60);cam.position.set(0,.5,4.2);cam.lookAt(0,-.2,-6);
+fx.addPass(new RenderPass(sc,cam));const bloom=new UnrealBloomPass(new T.Vector2(1,1),.9,.5,.2);fx.addPass(bloom);
+function size(){R.setSize(innerWidth,innerHeight);fx.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',size);size();
+const box=(w,h,dp,c,o=1)=>new T.Mesh(new T.BoxGeometry(w,h,dp),new T.MeshBasicMaterial({color:c,transparent:o<1,opacity:o}));
+const rings=[];for(let i=0;i<16;i++){const r=new T.Mesh(new T.TorusGeometry(7,.05,6,6),new T.MeshBasicMaterial({color:i%2?'#b967ff':'#2fa8ff'}));r.position.z=-i*4;sc.add(r);rings.push(r)}
+for(const x of [-3,-1,1,3]){const l=box(.04,.02,80,'#5b3fd6');l.position.set(x,-2.3,-35);sc.add(l)}
+function blade(c){const gr=new T.Group(),core=box(.04,.04,1.5,'#fff'),glow=box(.12,.12,1.55,c,.6);core.position.z=glow.position.z=-.75;gr.add(core,glow);sc.add(gr);return gr}
+const blades=[blade(COL.L),blade(COL.R)],bits=[];
+const THEMES={Neon:['#0b0725','#2fa8ff','#b967ff'],Sunset:['#2a0b22','#ff7a45','#ff4d8d'],Forest:['#04150f','#39d98a','#b6f23d'],'High contrast':['#000000','#ffffff','#ffff00']};
+function theme(){const [bg,a,b]=THEMES[$('theme').value];sc.background.set(bg);sc.fog.color.set(bg);rings.forEach((r,i)=>r.material.color.set(i%2?b:a));try{localStorage.mstheme=$('theme').value}catch(e){}}
+try{if(THEMES[localStorage.mstheme])$('theme').value=localStorage.mstheme}catch(e){}
+$('theme').onchange=theme;theme();
+const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+sc.add(new T.AmbientLight('#8899ff',1.3));const dl=new T.DirectionalLight('#fff',2.2);dl.position.set(2,3,5);sc.add(dl);
+const suit=new T.MeshStandardMaterial({color:'#1a2468',emissive:'#2fa8ff',emissiveIntensity:.4,roughness:.45,metalness:.3}),
+  SEG=[[11,13,.1],[13,15,.085],[12,14,.1],[14,16,.085],[23,25,.14],[25,27,.11],[24,26,.14],[26,28,.11]],JT=[11,12,13,14,23,24,25,26,27,28];
+const av=new T.Group(),segM=SEG.map(([,,r])=>new T.Mesh(new T.CylinderGeometry(r,r*.85,1,10),suit)),jtM=JT.map(()=>new T.Mesh(new T.SphereGeometry(.12,10,8),suit)),
+  torso=new T.Mesh(new T.BoxGeometry(.8,1,.32),suit),head=new T.Mesh(new T.SphereGeometry(.21,14,12),suit),visor=new T.Mesh(new T.BoxGeometry(.3,.08,.05),new T.MeshBasicMaterial({color:'#88ffff'})),
+  fist=[COL.L,COL.R].map(c=>new T.Mesh(new T.SphereGeometry(.13,10,8),new T.MeshBasicMaterial({color:c})));
+av.add(...segM,...jtM,torso,head,visor,...fist);av.position.z=-.3;sc.add(av);
+// A VRM is drawn in its own scene and lights AFTER the bloom pass, so bloom does not blow it out.
+// A depth-only pass of the arena goes first, so blocks still hide it when they are in front of it.
+const scV=new T.Scene(),depthOnly=new T.MeshBasicMaterial({colorWrite:false});
+scV.add(new T.AmbientLight('#ffffff',1.1));const dlV=new T.DirectionalLight('#ffffff',2.4);dlV.position.set(1,2,3);scV.add(dlV);
+function vrmOnTop(){
+  R.setRenderTarget(null);R.autoClear=false;R.clearDepth();
+  const bg=sc.background,hid=[];sc.background=null;
+  sc.traverse(o=>{if(o.visible&&o.material&&o.material.opacity<.5){o.visible=false;hid.push(o)}}); // see-through walls do not hide the avatar
+  sc.overrideMaterial=depthOnly;R.render(sc,cam);sc.overrideMaterial=null;sc.background=bg;hid.forEach(o=>o.visible=true);
+  R.render(scV,cam);R.autoClear=true}
+let vrmAv=null,vTint='',vrmShow=false;
+function drawAvatar(dt){
+  const want=!!($('avatar').checked&&P&&base);
+  vrmShow=false;
+  if(vrmAv?.active){ // a loaded VRM replaces the built-in body; the sabers stay
+    av.visible=false;vrmAv.setVisible(want);if(!want)return;vrmShow=true;
+    vrmAv.update(Math.min(dt||.016,.1),P,world,{view:$('avview').value,legs:lowerBody?'track':$('seat').checked?'sit':'stand'});
+    const tn=formNow>.75?'':formNow>.55?'#ffdd33':'#ff5555';if(tn!=vTint){vTint=tn;vrmAv.tint(tn||null)} // tint only when form is slipping
+    return}
+  av.visible=want;if(!want)return;
+  suit.emissive.set(formNow>.75?'#2fa8ff':formNow>.55?'#ffdd33':'#ff5555');
+  const wp=j=>world(P[j]),ok=j=>P[j].v>.5,up=new T.Vector3(0,1,0);
+  SEG.forEach(([a,b],i)=>{const m=segM[i],show=ok(a)&&ok(b);m.visible=show;if(!show)return;
+    const A=wp(a),B=wp(b),dv=B.clone().sub(A),len=dv.length()||.01;m.position.copy(A.add(B).multiplyScalar(.5));m.scale.y=len;m.quaternion.setFromUnitVectors(up,dv.normalize())});
+  JT.forEach((j,i)=>{jtM[i].visible=ok(j);jtM[i].position.copy(wp(j))});
+  const S=world(mid(P,11,12)),H=world(mid(P,23,24));
+  torso.position.copy(S.clone().add(H).multiplyScalar(.5));torso.rotation.z=-Math.atan2(S.x-H.x,S.y-H.y);torso.scale.set(Math.max(.5,Math.abs(P[11].x-P[12].x)/base.L/.8),Math.max(.3,S.distanceTo(H)),1);
+  head.position.copy(wp(0));visor.position.set(head.position.x,head.position.y,.18);
+  [[15,0],[16,1]].forEach(([w,i])=>{fist[i].visible=ok(w);fist[i].position.copy(wp(w));fist[i].material.color.set(i?COL.R:COL.L)})}
+// VRM upload: loaded on demand (the game works without it) and remembered in IndexedDB
+const idb=(m,k,v)=>new Promise((ok,no)=>{const r=indexedDB.open('master-saber',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onerror=()=>no(r.error);
+  r.onsuccess=()=>{const tx=r.result.transaction('kv',m=='get'?'readonly':'readwrite'),s=tx.objectStore('kv'),q=m=='get'?s.get(k):m=='put'?s.put(v,k):s.delete(k);tx.oncomplete=()=>{r.result.close();ok(q.result)};tx.onerror=()=>no(tx.error)}});
+async function useVrm(buf){
+  $('vrmn').textContent=tr('Loading avatar…');
+  try{const m=await import('./lib/vrm-avatar.js');vrmAv=vrmAv||m.createVrmAvatar(scV);const nm=await vrmAv.load(buf);vTint='';
+    $('vrmn').textContent=tr('Avatar loaded: ')+nm;$('vrmx').hidden=false;return true}
+  catch(e){vrmAv?.clear();$('vrmn').textContent=tr('Could not load that avatar: ')+(e.message||e);$('vrmx').hidden=true;return false}}
+$('vrmf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const buf=await f.arrayBuffer();
+  if(await useVrm(buf))try{await idb('put','vrm',buf)}catch(x){$('vrmn').textContent+=' (not saved for next time)'}};
+$('vrmx').onclick=async()=>{vrmAv?.clear();$('vrmx').hidden=true;$('vrmn').textContent='';$('vrmf').value='';try{await idb('del','vrm')}catch(e){}};
+try{if(localStorage.msavview=='mirror')$('avview').value='mirror'}catch(e){}
+$('avview').onchange=()=>{try{localStorage.msavview=$('avview').value}catch(e){}};
+idb('get','vrm').then(b=>b&&useVrm(b)).catch(()=>{});
+let dwell=0,over=null,cross=0,raise=0;
+function hover(dt){
+  P=read();const w=P&&P[16],cur=$('cur');cur.hidden=!(w&&w.v>.5);let el=null;
+  if(!cur.hidden){ // amplify so the hand reaches the whole screen from a comfortable range
+    const x=Math.min(innerWidth-2,Math.max(1,((w.x/cv.width-.5)*1.8+.5)*innerWidth)),y=Math.min(innerHeight-2,Math.max(1,((w.y/cv.height-.5)*1.8+.5)*innerHeight));
+    cur.style.left=x+'px';cur.style.top=y+'px';el=document.elementFromPoint(x,y)?.closest('button,select,input[type=checkbox]')}
+  dwell=el&&el==over?dwell+dt:0;over=el;cur.style.background=`conic-gradient(#ffd23f ${dwell/1.5}turn,transparent 0)`;
+  if(dwell>1.5){dwell=-1;if(el.tagName=='SELECT'){el.selectedIndex=(el.selectedIndex+1)%el.length;el.onchange?.()}else el.click()}
+}
+const world=q=>new T.Vector3((q.x-base.sx)/base.L,(base.sy-q.y)/base.L,0);
+function label(t){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.font='900 '+(t.length>2?34:80)+'px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(t,64,64);
+  return new T.Mesh(new T.PlaneGeometry(.6,.6),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true}))}
+function make(n){const c=hue(n),gr=new T.Group();
+  if(n.type=='gap'){ // two walls with a 1.5-wide opening in the middle
+    for(const x of [-2.05,2.05]){const b=box(2.6,5,1,c,.45),e=new T.LineSegments(new T.EdgesGeometry(b.geometry),new T.LineBasicMaterial({color:'#fff'}));b.position.x=e.position.x=x;gr.add(b,e)}
+    const l=label('STAY MID');l.position.z=.52;gr.add(l);sc.add(gr);return gr}
+  const size={lunge:[1.2,.4,.4],jump:[6,.2,.3],balance:[.6,1.4,.4],bend:[1.4,.5,.4],chest:[2.8,.35,.3],bomb:[.6,.6,.6],double:[2.3,.55,.55],step:[.5,4,.5],squat:[6,.25,.3],wall:[2.4,5,1],pillar:[1.1,5,1.1],lowbar:[6,.2,.3],lateral:[3.2,.3,.3],circles:[1.4,1.4,.3],march:[1,.5,.4],highknee:[.8,.8,.4],shoulders:[1.6,.4,.3],sit:[1.4,.4,.4],press:[1.6,.4,.4],twist:[1.2,.6,.4],sidekick:[.8,.8,.4],heel:[.7,.7,.4],wallsit:[2,.3,.3],stretch:[2,.5,.4]}[n.type]||[.7,.7,.7];
+  const body=box(...size,c,n.type=='wall'?.35:n.type=='pillar'?.45:.75),edge=new T.LineSegments(new T.EdgesGeometry(body.geometry),new T.LineBasicMaterial({color:'#fff'}));
+  const l=label({punch:n.s=='R'?'R ✊':'L ✊',kick:n.s+' KICK',squat:'DUCK',stretch:'UP',wall:n.s=='R'?'◀':'▶',up:n.s+' ⬆',double:'BOTH',knee:n.s+' KNEE',clap:'CLAP',jack:'JACK',step:n.s=='R'?'⇐ STEP':'STEP ⇒',hook:n.s+' HOOK',cross:n.s+' CROSS',lunge:'LUNGE',balance:'ONE LEG',bend:'BEND',chest:'OPEN',jump:'JUMP',bomb:'✖',press:'PRESS',twist:'TWIST',sidekick:n.s+' SIDE',heel:n.s+' HEEL',wallsit:'WALL SIT',pillar:'⇐DODGE⇒',lowbar:'HOP/STEP',lateral:'ARMS OUT',circles:'CIRCLES',march:'MARCH',highknee:n.s+' HIGH',shoulders:'ROLL',sit:'STAND UP'}[n.type]);l.position.z=size[2]/2+.02;gr.add(body,edge,l);sc.add(gr);return gr}
+function burst(n){const p=world(target(n));for(let i=0;i<24;i++){const m=box(.08,.08,.08,hue(n));m.position.copy(p);m.v=new T.Vector3().randomDirection().multiplyScalar(5);m.life=.6;sc.add(m);bits.push(m)}}
+// ---- ghost demo: a translucent figure in its own little viewport shows a move before its first block arrives.
+// Joints are in torso lengths (shoulders at y=0, hips at y=-1, floor at y=-2.8), front view like the camera. Arm angles are
+// absolute: 0 = hanging down, 90 = straight out to the side, 180 = straight up. Ankles are [x, lift]; knees come from 2-bone IK.
+const gSc=new T.Scene(),gCam=new T.PerspectiveCamera(35,1,.1,50),gBody=new T.MeshBasicMaterial({color:'#7be0ff',transparent:true,opacity:.85}),
+  gSeg=[...Array(8)].map(()=>new T.Mesh(new T.CylinderGeometry(.1,.085,1,8),gBody)),gJt=[...Array(12)].map(()=>new T.Mesh(new T.SphereGeometry(.11,8,6),gBody)),
+  gTor=new T.Mesh(new T.CylinderGeometry(.36,.3,1,10),gBody),gHead=new T.Mesh(new T.SphereGeometry(.22,12,10),gBody),
+  gFist=[COL.L,COL.R].map(c=>new T.Mesh(new T.SphereGeometry(.15,8,6),new T.MeshBasicMaterial({color:c})));
+gSc.add(...gSeg,...gJt,gTor,gHead,...gFist);gSc.background=new T.Color('#0b0725');gCam.position.set(0,-.75,8.2);gCam.lookAt(0,-.75,0);
+const GREST={dy:0,hx:0,sh:0,shy:0,tw:1,aR:[10,12],aL:[10,12],nR:[.35,0],nL:[-.35,0]},GG=[25,190],
+  ak=k=>k>0?'aR':'aL',nk=k=>k>0?'nR':'nL',kn=k=>k>0?'kR':'kL',KS={kR:[.32,-.9],kL:[-.32,-.9]},gmix=(a,b,s)=>Array.isArray(a)?a.map((v,i)=>v+(b[i]-v)*s):a+(b-a)*s,
+  // a static move eases from a rest pose to the action pose, holds, and eases back
+  gst=(r,a)=>ph=>{const e=x=>x*x*(3-2*x),s=ph<.3?e(ph/.3):ph<.7?1:e((1-ph)/.3),A={...GREST,...r},B={...A,...a},o={};for(const key in A)o[key]=gmix(A[key],B[key],s);return o},
+  gdy=f=>ph=>({...GREST,...f(ph)}),
+  GD={punch:k=>gst({aR:GG,aL:GG},{[ak(k)]:[90,90]}),up:k=>gst({aR:GG,aL:GG},{[ak(k)]:[172,172]}),hook:k=>gst({aR:GG,aL:GG},{[ak(k)]:[90,90],sh:k*.12}),
+  cross:k=>gst({aR:GG,aL:GG},{[ak(k)]:[-65,-80],sh:-k*.1}),double:()=>gst({aR:GG,aL:GG},{aR:[75,75],aL:[75,75]}),
+  kick:k=>gst({...KS},{[kn(k)]:[k*.5,-.6],[nk(k)]:[k*.95,.85]}),knee:k=>gst({aR:GG,aL:GG,...KS},{[kn(k)]:[k*.4,-.35],[nk(k)]:[k*.4,.65]}),highknee:k=>gst({aR:GG,aL:GG,...KS},{[kn(k)]:[k*.4,-.08],[nk(k)]:[k*.4,.95]}),
+  heel:k=>gst({...KS},{[kn(k)]:[k*.32,-.9],[nk(k)]:[k*.32,.5]}),sidekick:k=>gst({...KS},{[kn(k)]:[k*.55,-.4],[nk(k)]:[k*1.25,.75],sh:-k*.1}),
+  squat:()=>gst({},{dy:-.6,nR:[.55,0],nL:[-.55,0],aR:[50,120],aL:[50,120]}),wallsit:()=>gst({},{dy:-.55,nR:[.55,0],nL:[-.55,0],aR:[50,120],aL:[50,120]}),
+  lunge:k=>gst({},{dy:-.4,hx:k*.3,[nk(k)]:[k*1.05,0],[nk(-k)]:[-k*.45,0]}),balance:k=>gst({...KS},{[kn(k)]:[k*.35,-.45],[nk(k)]:[k*.35,.5],aR:[60,60],aL:[60,60]}),
+  bend:k=>gst({},{sh:k*.5,[ak(k)]:[165,165],[ak(-k)]:[20,20]}),chest:()=>gst({aR:[30,200],aL:[30,200]},{aR:[90,90],aL:[90,90]}),
+  lateral:()=>gst({},{aR:[90,90],aL:[90,90]}),stretch:()=>gst({},{aR:[172,172],aL:[172,172]}),clap:()=>gst({aR:[60,100],aL:[60,100]},{aR:[160,200],aL:[160,200]}),
+  press:()=>gst({aR:[40,170],aL:[40,170]},{aR:[172,172],aL:[172,172]}),twist:()=>gst({aR:GG,aL:GG},{tw:.3}),
+  step:k=>gst({},{hx:-k*.5,nR:[.35-k*.5,0],nL:[-.35-k*.5,0]}),wall:k=>gst({},{sh:-k*.55}),bomb:k=>gst({aR:[60,90],aL:[60,90]},{aR:[15,170],aL:[15,170],sh:-k*.1}),
+  gap:()=>gst({aR:[30,30],aL:[30,30]},{aR:[30,30],aL:[30,30]}),lowbar:()=>gst({dy:-.15},{dy:.45,nR:[.35,.5],nL:[-.35,.5]}),jump:()=>gst({dy:-.15},{dy:.45,nR:[.35,.5],nL:[-.35,.5]}),
+  sit:()=>gst({dy:-.8,nR:[.4,0],nL:[-.4,0],aR:[20,120],aL:[20,120]},{aR:[20,120],aL:[20,120]}),
+  jack:()=>gst({nR:[.2,0],nL:[-.2,0]},{aR:[170,170],aL:[170,170],nR:[.9,0],nL:[-.9,0]}),
+  circles:()=>gdy(ph=>{const a=ph*720;return{aR:[a,a],aL:[-a,-a]}}),
+  march:()=>gdy(ph=>{const r=ph<.5,t=Math.sin(Math.PI*((ph*2)%1)),a=r?t:0,b=r?0:t;return{aR:[25,120],aL:[25,120],kR:[.4,-.9+.55*a],kL:[-.4,-.9+.55*b],nR:[.4,.65*a],nL:[-.4,.65*b]}}),
+  shoulders:()=>gdy(ph=>({shy:.12*(.5-.5*Math.cos(4*Math.PI*ph))})),pillar:()=>gdy(ph=>({sh:.5*Math.sin(2*Math.PI*ph)}))},
+  GPER={circles:4,march:1.6,shoulders:2.4};
+let gShow=null,gT=0;
+const ghEl=document.createElement('div');ghEl.style.cssText='position:fixed;display:none;z-index:5;pointer-events:none;border:1px solid #7df8;border-radius:6px;box-shadow:0 0 24px #7be0ff44;color:#bfeaff;font:700 12px system-ui;text-align:center;letter-spacing:.1em';
+ghEl.innerHTML='<div style="margin-top:2px"></div>';document.body.append(ghEl);
+function gLimb(m,A,B){const v=new T.Vector3(B[0]-A[0],B[1]-A[1],0),len=v.length()||.01;m.position.set((A[0]+B[0])/2,(A[1]+B[1])/2,0);m.scale.y=len;m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize())}
+function gKnee(H,A,k){const dx=A[0]-H[0],dy=A[1]-H[1];let dist=Math.hypot(dx,dy);const mx=1.79;if(dist>mx){A=[H[0]+dx/dist*mx,H[1]+dy/dist*mx];dist=mx}
+  const a=dist/2,h=.4*Math.sqrt(Math.max(0,.81-a*a)),px=-dy/dist,py=dx/dist,sg=px*k>=0?1:-1;return[[H[0]+dx/2+px*h*sg,H[1]+dy/2+py*h*sg],A]}
+function gPose(q){
+  const rad=Math.PI/180,sx=q.hx+q.sh,sy=q.dy+q.shy,J={};
+  for(const k of [1,-1]){const S=[sx+k*.4*q.tw,sy],[u,f]=q[ak(k)],E=[S[0]+.55*k*Math.sin(u*rad),S[1]-.55*Math.cos(u*rad)],W=[E[0]+.5*k*Math.sin(f*rad),E[1]-.5*Math.cos(f*rad)];
+    const H=[q.hx+k*.28,q.dy-1],ko=q[k>0?'kR':'kL'],ank=[q[nk(k)][0],-2.8+q[nk(k)][1]],[Kn,An]=ko?[[ko[0],H[1]+ko[1]],ank]:gKnee(H,ank,k);J[k]={S,E,W,H,K:Kn,A:An}}
+  return{J,sm:[sx,sy],hm:[q.hx,q.dy-1]}}
+function ghostPass(){
+  if(!gShow||state!='play'||!GD[gShow.type]){ghEl.style.display='none';return}
+  const k=gShow.s=='R'?1:-1,per=GPER[gShow.type]||2.8,q=GD[gShow.type](k)((gT%per)/per),{J,sm,hm}=gPose(q),R_=J[1],L_=J[-1];
+  [[R_.S,R_.E],[R_.E,R_.W],[L_.S,L_.E],[L_.E,L_.W],[R_.H,R_.K],[R_.K,R_.A],[L_.H,L_.K],[L_.K,L_.A]].forEach(([a,b],i)=>gLimb(gSeg[i],a,b));
+  [R_.S,L_.S,R_.E,L_.E,R_.W,L_.W,R_.H,L_.H,R_.K,L_.K,R_.A,L_.A].forEach((p,i)=>gJt[i].position.set(p[0],p[1],0));
+  gLimb(gTor,sm,hm);gHead.position.set(sm[0],sm[1]+.5,0);gFist[0].position.set(L_.W[0],L_.W[1],0);gFist[1].position.set(R_.W[0],R_.W[1],0);
+  const z=Math.round(Math.min(innerWidth*(innerWidth<innerHeight?.42:.24),innerHeight*.34,300)),x=14,y=76;
+  Object.assign(ghEl.style,{display:'block',left:x+'px',bottom:y+'px',width:z+'px',height:z+'px'});ghEl.firstChild.textContent=tr('Demo');
+  R.setRenderTarget(null);R.setScissorTest(true);R.setViewport(x,y,z,z);R.setScissor(x,y,z,z);R.autoClear=true;R.render(gSc,gCam);
+  R.setScissorTest(false);R.setViewport(0,0,innerWidth,innerHeight)}
+function render3d(dt){
+  const now=t0!=null&&state=='play'||state=='pause'?ac.currentTime-t0-(ac.outputLatency||0):0;
+  for(const r of rings){if(state!='pause'){r.position.z+=dt*6;r.rotation.z+=dt*.1}if(r.position.z>4)r.position.z-=64}
+  const spb=d?60/d.bpm:1;bloom.strength=.7+.5*Math.max(0,1-((now/spb)%1)*3);
+  for(const n of notes){let k=1-(n.t-now)/(OBS.includes(n.type)?Math.max(d.travel,1.6):d.travel);if(n.hold&&k>1&&now<n.t+n.hold)k=1;const show=(state=='play'||state=='pause')&&!n.res&&k>0&&k<1.25;
+    if(!show){if(n.m){sc.remove(n.m);n.m=null}continue}
+    n.m=n.m||make(n);const q=world(target(n));if(n.type=='wall'||n.type=='step'||n.type=='pillar'||n.type=='gap')q.y=0;n.m.position.set(q.x,q.y,-(1-k)*40)}
+  [[13,15],[14,16]].forEach(([e,w],i)=>{const b=blades[i];b.visible=!!(P&&base&&P[w].v>.5);if(!b.visible)return;
+    const h=world(P[w]),dir=h.clone().sub(world(P[e]));dir.z=-.8;b.position.copy(h);b.lookAt(h.clone().sub(dir))});
+  drawAvatar(dt);cv.style.visibility=$('cam').checked||state!='play'?'visible':'hidden';
+  for(let i=bits.length;i--;){const m=bits[i];m.position.addScaledVector(m.v,dt);if((m.life-=dt)<0){sc.remove(m);bits.splice(i,1)}}
+  if(phone)R.render(sc,cam);else fx.render(); // no bloom on phones, to keep frame rate
+  if(vrmShow)vrmOnTop();
+  ghostPass()}
+
+function sabers(){
+  if(!P)return;g.lineCap='round';
+  for(const [e,w,c] of [[13,15,COL.L],[14,16,COL.R]]){
+    if(P[w].v<.5)continue;
+    const dx=P[w].x-P[e].x,dy=P[w].y-P[e].y;
+    g.shadowColor=c;g.shadowBlur=24;
+    for(const [col,wd] of [[c,16],['#fff',5]]){g.strokeStyle=col;g.lineWidth=wd;g.beginPath();g.moveTo(P[w].x,P[w].y);g.lineTo(P[w].x+dx,P[w].y+dy);g.stroke()}
+    g.shadowBlur=0;
+  }
+}
+
+const cbSet=()=>{COL.R=COL.wall=COL.pillar=COL.gap=$('cb').checked?'#ffb000':'#ff3b5c';blades[1].children[1].material.color.set(COL.R);try{localStorage.mscb=$('cb').checked?1:''}catch(e){}};
+$('cb').onchange=cbSet;try{if(localStorage.mscb){$('cb').checked=true;cbSet()}}catch(e){}
+$('ts').onchange=()=>{for(const i of ['hud','say'])$(i).style.fontSize=$('ts').value?$('ts').value+'px':''};
+let libFile=null;fetch('songs.json').then(r=>r.json()).then(l=>{const q=document.createElement('select');q.add(new Option('Bundled songs',''));for(const x of l)q.add(new Option(x.name,x.file));
+  q.onchange=async()=>{libFile=q.value?new File([await(await fetch('music/'+q.value)).blob()],q.value):null};$('mp3').after(q)}).catch(()=>{});
+const PROG={'Desk break':{diff:'Easy',mode:'quick',seat:1,low:1},'Morning wake-up':{diff:'Easy',mode:'quick'},'Cardio burn':{diff:'Hard',mode:'song'},'Senior-friendly':{diff:'Easy',mode:'quick',seat:1,low:1},'Core & mobility':{diff:'Easy',mode:'zen'}};
+$('prog').onchange=()=>{const p=PROG[$('prog').value];if(!p)return;$('diff').value=p.diff;$('mode').value=p.mode;$('seat').checked=!!p.seat;$('low').checked=!!p.low};
+try{if(localStorage.mskg)$('kg').value=localStorage.mskg}catch(e){}$('kg').onchange=()=>{try{localStorage.mskg=$('kg').value}catch(e){}};
+function history_(){try{return JSON.parse(localStorage.ms||'[]')}catch(e){return[]}}
+function summary(){const h=history_();return h.length?`Sessions ${h.length}, total ${Math.round(h.reduce((a,x)=>a+x.min,0))} min, best score ${Math.max(...h.map(x=>x.score))}.`:''}
+$('msg').insertAdjacentHTML('beforeend','<p>'+summary()+'</p>');
+const SIDED=['punch','kick','up','hook','cross','knee','heel','sidekick','highknee','step'];
+function symmetry(){const a={R:[0,0],L:[0,0]};for(const n of notes)if(SIDED.includes(n.type)&&(n.res==1||n.res==2)){const q=a[n.s];q[1]++;if(n.res==1)q[0]++}return a}
+function symNote(a){const r=a.R,l=a.L;if(r[1]<8||l[1]<8)return'';const pr=Math.round(r[0]/r[1]*100),pl=Math.round(l[0]/l[1]*100);
+  if(Math.abs(pr-pl)<12)return`Left/right balance: even (right ${pr}%, left ${pl}%).`;
+  return`Left/right balance: right ${pr}%, left ${pl}%. Your ${pr<pl?'right':'left'} side was a bit behind, a few extra reps on that side can even it out.`}
+function symStat(h){const r=[0,0],l=[0,0];for(const x of h)if(x.sym){r[0]+=x.sym[0];r[1]+=x.sym[1];l[0]+=x.sym[2];l[1]+=x.sym[3]}
+  return r[1]>=8&&l[1]>=8?`<p>Left/right hit rate over all sessions: right ${Math.round(r[0]/r[1]*100)}%, left ${Math.round(l[0]/l[1]*100)}%</p>`:''}
+function moveStats(){const o={};for(const n of notes)if(n.res==1||n.res==2){const a=o[n.type]||(o[n.type]=[0,0]);a[1]++;if(n.res==1)a[0]++}return o}
+$('stats').onclick=()=>{
+  const h=history_(),days=[...Array(7)].map((_,i)=>{const day=new Date(Date.now()-(6-i)*864e5).toDateString();return[day.slice(0,3),h.filter(x=>new Date(x.date).toDateString()==day).reduce((a,x)=>a+x.min,0)]});
+  const max=Math.max(1,...days.map(x=>x[1])),mv={};for(const x of h)for(const [k,[a,b]] of Object.entries(x.moves||{})){const q=mv[k]||(mv[k]=[0,0]);q[0]+=a;q[1]+=b}
+  $('msg').innerHTML=`<p>${summary()||'No sessions yet. Play one to see your stats.'}</p><p>This week ${Math.round(days.reduce((a,x)=>a+x[1],0))} of 150 min (a common adult guideline), ${days.filter(x=>x[1]>0).length} active days.</p><p>Active minutes, last 7 days</p>`
+    +days.map(([n,v])=>`<div>${n} <span style="display:inline-block;height:12px;width:${v/max*40}vw;background:#39d98a"></span> ${Math.round(v)}</div>`).join('')
+    +'<p>Top scores: '+h.map(x=>x.score).sort((a,b)=>b-a).slice(0,5).join(', ')+'</p><p>Hit rate by move, weakest first</p><p>'+Object.entries(mv).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).map(([k,[a,b]])=>`${k} ${Math.round(a/b*100)}%`).join(', ')+'</p>'+symStat(h)+'<button id="wipe">Delete my data</button> <button id="csv">Export CSV</button>';
+  $('csv').onclick=()=>{const a=document.createElement('a');a.download='master-saber.csv';a.href=URL.createObjectURL(new Blob(['date,score,minutes,rpe\n'+h.map(x=>[new Date(x.date).toISOString(),x.score,x.min.toFixed(1),x.rpe||''].join(',')).join('\n')]));a.click()};
+  $('wipe').onclick=e=>{if(e.target.textContent=='Delete my data'){e.target.textContent='Click again to delete';return}try{localStorage.removeItem('ms')}catch(x){}$('stats').click()};
+};
+function finish(sec){
+  state='menu';
+  const min=sec/60,kg=+$('kg').value||60,met={Easy:[3,3.5],Normal:[4.5,5.5],Hard:[6.5,8]}[$('diff').value],kcal=m=>Math.round(m*kg*min/60);
+  const sy=symmetry(),sn=symNote(sy);
+  try{localStorage.ms=JSON.stringify([...history_(),{score,min:sec/60,date:Date.now(),moves:moveStats(),sym:[sy.R[0],sy.R[1],sy.L[0],sy.L[1]]}])}catch(e){}
+  $('msg').innerHTML=`<p>Score ${score}. You hit ${hits} (${Math.round(hits/Math.max(1,notes.filter(n=>n.res==1||n.res==2).length)*100)}%), best combo ${best}.</p><p>Form ${Math.round(form/Math.max(1,formN)*100)}/100. Estimated energy used: ${kcal(met[0])}–${kcal(met[1])} kcal (rough estimate, ${kg} kg).</p>${sn?'<p>'+sn+'</p>':''}<p>${summary()}</p>`;
+  if(src)src.stop();src=null;const a=document.createElement('a');a.textContent='Download this beatmap';a.style.color='#ffd23f';a.download='beatmap.json';a.href=URL.createObjectURL(new Blob([map]));$('msg').append(a);
+  const ta=document.createElement('textarea'),ub=document.createElement('button');ta.rows=8;ta.style.cssText='display:block;width:90%;margin-top:8px';ta.value=map.replace(/\},\{/g,'},\n{');ub.textContent='Use edited beatmap next game';ub.onclick=()=>{loadMap(ta.value);ub.textContent='Loaded'};
+  const em=JSON.parse(map),ce=document.createElement('canvas'),dur=Math.max(30,...em.notes.map(n=>n.t))+5;ce.width=900;ce.height=90;ce.style.cssText='width:90%;display:block;background:#0006;cursor:pointer';
+  const de=()=>{const x=ce.getContext('2d');x.clearRect(0,0,900,90);for(const n of em.notes){x.fillStyle=COL[n.type]||COL[n.side]||'#fff';x.fillRect(n.t/dur*900,n.side=='R'?10:50,6,30)}};
+  ce.onclick=e=>{try{em.notes=JSON.parse(ta.value).notes}catch(x){}const r=ce.getBoundingClientRect(),t=(e.clientX-r.left)/r.width*dur,i=em.notes.findIndex(n=>Math.abs(n.t-t)<dur*.006);
+    if(i>=0)em.notes.splice(i,1);else{em.notes.push({t:+t.toFixed(2),type:'punch',side:e.clientY-r.top<r.height/2?'R':'L'});em.notes.sort((a,b)=>a.t-b.t)}
+    ta.value=JSON.stringify(em).replace(/\},\{/g,'},\n{');de()};de();
+  $('msg').append(document.createElement('p'),'Click the timeline to add a punch (top row right hand, bottom row left) or click a note to remove it. Edit the text for other move types, then load it:',ce,ta,ub);
+  const q=document.createElement('select'),adv=document.createElement('p');q.innerHTML='<option>How hard was it? (1-10)</option>'+[...Array(10)].map((_,i)=>`<option>${i+1}</option>`).join('');
+  q.onchange=()=>{const h=history_(),t={Easy:[3,4],Normal:[5,6],Hard:[7,8]}[$('diff').value];if(h.length){h[h.length-1].rpe=+q.value;try{localStorage.ms=JSON.stringify(h)}catch(e){}}
+    adv.textContent=q.value<t[0]?'That felt easy. Try the next level up next time.':q.value>t[1]?'That felt hard. Try a lower level or more rest next time.':'Right on target for this level.'};
+  const sb=document.createElement('button');sb.textContent='Save result card';sb.onclick=()=>{const c=document.createElement('canvas');c.width=600;c.height=315;const x=c.getContext('2d');x.fillStyle='#171233';x.fillRect(0,0,600,315);
+    x.fillStyle='#ffd23f';x.font='italic 900 44px system-ui';x.fillText('Master Saber',30,70);x.fillStyle='#fff';x.font='28px system-ui';
+    [`Score ${score}`,`Hit rate ${Math.round(hits/Math.max(1,notes.filter(n=>n.res==1||n.res==2).length)*100)}%`,`Best combo ${best}`,`Form ${Math.round(form/Math.max(1,formN)*100)}/100`,`${min.toFixed(1)} min`].forEach((t,i)=>x.fillText(t,30,130+i*42));
+    const l=document.createElement('a');l.download='result.png';l.href=c.toDataURL();l.click()};
+  $('msg').append(document.createElement('br'),q,adv,sb);
+  $('menu').hidden=false;
+}
+
+function text(m){$('say').textContent=tr(m);$('pb').hidden=state!='play'&&state!='pause'}
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min((now-last)/1000,.1);last=now;fdt+=(dt-fdt)*.05;
+  if(state=='menu'||state=='pause'){
+    if(pose&&state=='menu')hover(dt);
+    if(pose&&state=='pause'){P=read();raise=P&&[15,16].every(i=>P[i].v>.5&&P[i].y<P[0].y)?raise+dt:0;if(raise>1.5){raise=0;lost=0;state='play';ac.resume()}}text(state=='pause'?tip+'Paused. Press P to continue':'');render3d(dt);return}
+  $('cur').hidden=true;text(tip);
+  const old=P;P=read();
+  if(P&&old&&base&&dt>0)for(const w of [15,16]){const s=Math.hypot(P[w].x-old[w].x,P[w].y-old[w].y)/base.L/dt;prev[w]=Math.max(s,(prev[w]||0)*.8);vel[w]=Math.max((old[w].y-P[w].y)/base.L/dt,(vel[w]||0)*.8)}
+  g.save();g.translate(cv.width,0);g.scale(-1,1);g.drawImage(video,0,0,cv.width,cv.height);g.restore();
+  g.fillStyle='#17123377';g.fillRect(0,0,cv.width,cv.height);
+  sabers();
+  state=='cal'?calibrate(now):state=='reach'?reachTest(now):state=='lat'?latencyTest():play(dt);render3d(dt);
+}
+</script></html>
