@@ -84,6 +84,7 @@ input[type=checkbox]:checked{background:#1b6fd6}input[type=checkbox]:checked::af
 <label class="f"><span>Text size</span><select id="ts"><option value="">Text size</option><option value="44">Large</option><option value="64">Huge</option></select></label></div>
 <label class="sw"><input type="checkbox" id="avatar" checked> Avatar</label><label class="sw"><input type="checkbox" id="demo" checked> Move demos</label><label class="sw"><input type="checkbox" id="cam"> Camera window</label><label class="sw"><input type="checkbox" id="cb"> Color-blind colors</label><label class="sw"><input type="checkbox" id="swap"> Mirror left/right</label>
 <label class="f"><span>VRM avatar (optional, stays on this device)</span><input type="file" id="vrmf" accept=".vrm"></label>
+<label class="f"><span>Camera view</span><select id="pov"><option value="first">First person (default)</option><option value="third">Behind you (third person)</option></select></label>
 <div class="g2"><label class="f"><span>Avatar view</span><select id="avview"><option value="back">Behind you</option><option value="mirror">Mirror (faces you)</option></select></label><div><button id="vrmx" class="ghost" hidden>Remove VRM</button></div></div>
 <p class="hint" id="vrmn"></p>
 <label class="f"><span>Load a saved beatmap (optional, advanced)</span><input type="file" id="bm" accept=".json"></label></div>
@@ -194,7 +195,9 @@ async function ytViaPiped(id){
       return await analyze(new File([b],id+'.m4a'));
     }catch(e){errs.push(new URL(hit.base).host+': download '+(e.message||e));$('go').textContent='Finding audio…'}
   }
-  throw Error(errs.slice(0,3).join('; ')||'no services available');
+  console.warn('Piped services failed:',errs);
+  const dead=errs.filter(e=>/Failed to fetch|HTTP (5|4)\d\d|timed out|aborted/i.test(e)).length;
+  throw Error(all.length+' services tried, '+dead+' unreachable or blocked (see console F12 for the full list). Last: '+(errs[errs.length-1]||'none'));
 }
 async function ytSong(id){
   let helper=false,why='';try{const r=await fetch('/yt-ping',{cache:'no-store',signal:AbortSignal.timeout(1500)});helper=r.ok&&(await r.json()).ytdlp}catch(e){}
@@ -391,7 +394,7 @@ const loadMap=txt=>{try{const m=JSON.parse(txt),ok=['punch','kick','squat','stre
   custom=m.notes.filter(n=>Number.isFinite(n.t)&&ok.includes(n.type)&&!['R','L'].includes(n.type)).map(n=>({t:n.t,type:n.type,side:n.side=='L'?'L':'R'})).sort((a,b)=>a.t-b.t);
   if(!custom.length)throw 0}catch(x){custom=null;alert('That file has no usable notes.')}};
 $('bm').onchange=async e=>loadMap(await e.target.files[0].text());
-const TH={'Move demos':'ตัวอย่างท่า','Demo':'ตัวอย่าง','VRM avatar (optional, stays on this device)':'อวาตาร์ VRM (ไม่บังคับ เก็บไว้ในอุปกรณ์นี้เท่านั้น)','Avatar view':'มุมมองอวาตาร์','Behind you':'ด้านหลังคุณ','Mirror (faces you)':'กระจก (หันหน้าหาคุณ)','Remove VRM':'ลบ VRM','Loading avatar…':'กำลังโหลดอวาตาร์…','Avatar loaded: ':'โหลดอวาตาร์แล้ว: ','Could not load that avatar: ':'โหลดอวาตาร์ไม่ได้: ','Start game':'เริ่มเกม','My stats':'สถิติของฉัน','Seated':'นั่งเล่น','Low impact':'แรงกระแทกต่ำ','Auto difficulty':'ปรับความยากอัตโนมัติ','Avatar':'ตัวละคร','Camera window':'หน้าต่างกล้อง',
+const TH={'Move demos':'ตัวอย่างท่า','Demo':'ตัวอย่าง','VRM avatar (optional, stays on this device)':'อวาตาร์ VRM (ไม่บังคับ เก็บไว้ในอุปกรณ์นี้เท่านั้น)','Avatar view':'มุมมองอวาตาร์','Camera view':'มุมมองกล้อง','First person (default)':'มุมมองบุคคลที่หนึ่ง (ค่าเริ่มต้น)','Behind you (third person)':'มุมมองด้านหลัง (บุคคลที่สาม)','Behind you':'ด้านหลังคุณ','Mirror (faces you)':'กระจก (หันหน้าหาคุณ)','Remove VRM':'ลบ VRM','Loading avatar…':'กำลังโหลดอวาตาร์…','Avatar loaded: ':'โหลดอวาตาร์แล้ว: ','Could not load that avatar: ':'โหลดอวาตาร์ไม่ได้: ','Start game':'เริ่มเกม','My stats':'สถิติของฉัน','Seated':'นั่งเล่น','Low impact':'แรงกระแทกต่ำ','Auto difficulty':'ปรับความยากอัตโนมัติ','Avatar':'ตัวละคร','Camera window':'หน้าต่างกล้อง',
 'Step back until your head and hips are visible':'ถอยหลังจนเห็นศีรษะและสะโพก','Stand tall, arms down':'ยืนตรง แขนแนบลำตัว','Stretch both arms out to the sides':'กางแขนทั้งสองข้าง','Now reach both arms up high':'ชูแขนทั้งสองขึ้นสูง','Punch on every beep':'ต่อยตามเสียงบี๊บ',
 'Paused. Press P to continue':'หยุดชั่วคราว ชูมือสองข้างเพื่อเล่นต่อ','Are you OK?':'คุณโอเคไหม','Step back a little':'ถอยหลังอีกนิด','Push your knees out':'ดันเข่าออก','Chest up':'อกตั้งขึ้น','Go a little deeper':'ลงลึกอีกนิด','Extend the arm fully':'เหยียดแขนให้สุด','Lift the knee higher':'ยกเข่าให้สูงขึ้น',
 'My floor is clear, nothing is overhead, I have non-slip footing and water nearby.':'พื้นโล่ง ไม่มีสิ่งของเหนือศีรษะ พื้นไม่ลื่น และมีน้ำดื่มใกล้ตัว',
@@ -686,9 +689,27 @@ function vrmOnTop(){
   sc.overrideMaterial=depthOnly;R.render(sc,cam);sc.overrideMaterial=null;sc.background=bg;hid.forEach(o=>o.visible=true);
   R.render(scV,cam);R.autoClear=true}
 let vrmAv=null,vTint='',vrmShow=false;
+// Camera view: first person (default) puts the camera at your eyes, so you see the blocks come at you and your own hands and sabers.
+let povSm=null;
+const fp=()=>$('pov').value!='third';
+function setFov(){const f=fp()?80:65;if(cam.fov!=f){cam.fov=f;cam.updateProjectionMatrix()}}
+function updateCam(dt){
+  setFov();
+  if(!fp()){cam.position.set(0,.5,4.2);cam.lookAt(0,-.2,-6);povSm=null;return}
+  let ex=0,ey=.62; // eye position in torso lengths, relative to the shoulders
+  if(P&&base&&P[0].v>.4){const h=world(P[0]);ex=h.x*.55;ey=Math.max(-1.6,Math.min(1.3,h.y*.9+.1))}
+  const a=1-Math.exp(-(dt||.016)*7);
+  povSm=povSm||{x:ex,y:ey};povSm.x+=(ex-povSm.x)*a;povSm.y+=(ey-povSm.y)*a;
+  cam.position.set(povSm.x,povSm.y,1.1); // eyes 1.1 torso lengths behind the hit plane, about arm's length
+  cam.lookAt(povSm.x*.6,povSm.y-.12,-12)}
 function drawAvatar(dt){
   const want=!!($('avatar').checked&&P&&base);
   vrmShow=false;
+  if(fp()){ // first person: no body in the way, only your hands (the sabers are drawn separately)
+    vrmAv?.setVisible(false);av.visible=want;if(!want)return;
+    av.children.forEach(o=>o.visible=fist.includes(o));
+    [[15,0],[16,1]].forEach(([w,i])=>{fist[i].visible=P[w].v>.5;fist[i].position.copy(world(P[w]));fist[i].material.color.set(i?COL.R:COL.L)});return}
+  av.children.forEach(o=>o.visible=true);
   if(vrmAv?.active){ // a loaded VRM replaces the built-in body; the sabers stay
     av.visible=false;vrmAv.setVisible(want);if(!want)return;vrmShow=true;
     vrmAv.update(Math.min(dt||.016,.1),P,world,{view:$('avview').value,legs:lowerBody?'track':$('seat').checked?'sit':'stand'});
@@ -716,6 +737,7 @@ $('vrmf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const buf=aw
   if(await useVrm(buf))try{await idb('put','vrm',buf)}catch(x){$('vrmn').textContent+=' (not saved for next time)'}};
 $('vrmx').onclick=async()=>{vrmAv?.clear();$('vrmx').hidden=true;$('vrmn').textContent='';$('vrmf').value='';try{await idb('del','vrm')}catch(e){}};
 try{if(localStorage.msavview=='mirror')$('avview').value='mirror'}catch(e){}
+try{if(localStorage.mspov=='third')$('pov').value='third'}catch(e){}$('pov').onchange=()=>{try{localStorage.mspov=$('pov').value}catch(e){}}
 $('avview').onchange=()=>{try{localStorage.msavview=$('avview').value}catch(e){}};
 idb('get','vrm').then(b=>b&&useVrm(b)).catch(()=>{});
 let dwell=0,over=null,cross=0,raise=0;
@@ -804,6 +826,7 @@ function render3d(dt){
     const h=world(P[w]),dir=h.clone().sub(world(P[e]));dir.z=-.8;b.position.copy(h);b.lookAt(h.clone().sub(dir))});
   drawAvatar(dt);cv.style.visibility=$('cam').checked||state!='play'?'visible':'hidden';
   for(let i=bits.length;i--;){const m=bits[i];m.position.addScaledVector(m.v,dt);if((m.life-=dt)<0){sc.remove(m);bits.splice(i,1)}}
+  updateCam(dt);
   if(phone)R.render(sc,cam);else fx.render(); // no bloom on phones, to keep frame rate
   if(vrmShow)vrmOnTop();
   ghostPass()}
