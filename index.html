@@ -72,6 +72,8 @@ input[type=checkbox]:checked{background:#1b6fd6}input[type=checkbox]:checked::af
 <div class="panel"><h2>Music and timing</h2><label class="f"><span>Your MP3 (optional, stays on this device)</span><input type="file" id="mp3" accept="audio/*"></label>
 <label class="f"><span>Hit sound volume (0 = off)</span><input type="range" id="hvol" min="0" max="100" value="70"></label>
 <label class="f"><span>or a YouTube link (no MP3 needed)</span><input type="url" id="yturl" placeholder="https://www.youtube.com/watch?v=..."></label>
+<div id="srvbox" hidden><label class="f"><span id="srvt">Server library (shared by all your devices)</span><select id="srvsel"></select></label>
+<div class="g2"><button type="button" id="ytsave" class="ghost">Save the YouTube link to the library</button><button type="button" id="srvdel" class="ghost">Remove selected song</button></div><p class="hint" id="srvn"></p></div>
 <label class="f"><span>Audio service address (optional, a Piped API such as https://pipedapi.example.com)</span><input type="url" id="ytsvc" placeholder="leave empty to use public services"></label>
 <details><summary>Helper not running? Tap the tempo instead</summary><p class="hint">Only needed when server.py is not running. Load the video, then tap the button (or press T) on every beat, 12 times or more.</p><div class="g2"><button type="button" id="ytprev" class="ghost">Load and play</button><button type="button" id="yttap" class="ghost">Tap on the beat (T)</button></div><button type="button" id="ytrst" class="ghost">Reset taps</button><p class="hint" id="ytn"></p></details>
 <div class="g2"><label class="f"><span>Sync offset (ms)</span><input type="number" id="off" value="0" step="20"></label><label class="f"><span>Map variation</span><input type="number" id="var" value="1" min="1"></label>
@@ -151,7 +153,12 @@ function fakeSong(dur,bpm,ph,id){const fps=100,n=Math.ceil(dur*fps),low=new Floa
 // ---- Public Piped service fallback: no helper needed, works from GitHub Pages on any device ----
 // Asks a public Piped API for the audio link, downloads it and runs the normal beat analysis.
 // These services come and go and may block requests, so several are tried one after another.
-const PIPED_DEFAULT=['https://pipedapi.kavin.rocks'];
+const PIPED_DEFAULT=[
+  'https://pipedapi.kavin.rocks','https://pipedapi-libre.kavin.rocks','https://pipedapi.adminforge.de',
+  'https://api.piped.private.coffee','https://pipedapi.leptons.xyz','https://pipedapi.drgns.space',
+  'https://piped-api.privacy.com.de','https://api.piped.yt','https://pipedapi.owo.si','https://pipedapi.ducks.party',
+  'https://pipedapi.syncpundit.io','https://piped-api.garudalinux.org','https://pipedapi.tokhmi.xyz',
+  'https://pipedapi.moomoo.me','https://piped-api.hostux.net','https://pipedapi.simpleprivacy.fr','https://pipedapi.coldforge.xyz'];
 async function jget(u,ms){const r=await fetch(u,{signal:AbortSignal.timeout(ms)});if(!r.ok)throw Error('HTTP '+r.status);return r}
 async function pipedList(){
   const mine=(()=>{try{return(localStorage.getItem('ms_ytsvc')||'').trim().replace(/\/+$/,'')}catch(e){return''}})();
@@ -159,32 +166,40 @@ async function pipedList(){
   if(!list.length)try{const j=await(await jget('https://piped-instances.kavin.rocks/',6000)).json();
     list=j.filter(x=>x.api_url&&x.cdn&&x.uptime_24h>=80).map(x=>x.api_url.replace(/\/+$/,''));
     try{localStorage.setItem('ms_pipedlist',JSON.stringify({t:Date.now(),l:list}))}catch(e){}}catch(e){}
-  list=list.sort(()=>Math.random()-.5).slice(0,5);
-  return[...new Set([mine,...PIPED_DEFAULT,...list].filter(x=>/^https:\/\//.test(x)))];
+  const shuf=a=>[...a].sort(()=>Math.random()-.5);
+  return[...new Set([mine,...shuf(list).slice(0,6),...shuf(PIPED_DEFAULT)].filter(x=>/^https:\/\//.test(x)))];
 }
+async function pipedStream(base,id){
+  const j=await(await jget(base+'/streams/'+id,8000)).json();
+  if(j.duration&&j.duration>600)throw Error('over 10 minutes');
+  const a=(j.audioStreams||[]).filter(x=>x.url&&/^audio\//.test(x.mimeType||''));
+  // m4a first (every browser can decode it, including iPhone), then smaller bitrates
+  const m=a.filter(x=>/mp4/.test(x.mimeType));
+  const pick=m.sort((x,y)=>x.bitrate-y.bitrate).find(x=>x.bitrate>=96000)||m.sort((x,y)=>y.bitrate-x.bitrate)[0];
+  if(!pick)throw Error('no m4a audio offered');
+  return{base,url:pick.url}}
 async function ytViaPiped(id){
-  const errs=[];
-  for(const base of await pipedList()){
+  const errs=[],all=await pipedList();
+  $('go').textContent='Finding audio…';
+  // ask 4 services at the same time; the first good answer wins, then the next group is tried if the download fails
+  for(let i=0;i<all.length;i+=4){
+    const group=all.slice(i,i+4);
+    const tries=group.map(b=>pipedStream(b,id).catch(e=>{errs.push(new URL(b).host+': '+(e.message||e));throw e}));
+    let hit;try{hit=await Promise.any(tries)}catch(e){continue}
+    if(/over 10 minutes/.test(errs.join()))throw Error('use a song under 10 minutes');
     try{
-      $('go').textContent='Finding audio…';
-      const j=await(await jget(base+'/streams/'+id,9000)).json();
-      if(j.duration&&j.duration>600)throw Error('over 10 minutes');
-      const a=(j.audioStreams||[]).filter(x=>x.url&&/^audio\//.test(x.mimeType||''));
-      // m4a first (every browser can decode it, including iPhone), then smaller bitrates
-      const pick=a.filter(x=>/mp4/.test(x.mimeType)).sort((x,y)=>x.bitrate-y.bitrate).find(x=>x.bitrate>=96000)||a.filter(x=>/mp4/.test(x.mimeType)).sort((x,y)=>y.bitrate-x.bitrate)[0];
-      if(!pick)throw Error('no m4a audio offered');
       $('go').textContent='Downloading audio…';
-      const b=await(await jget(pick.url,60000)).blob();
+      const b=await(await jget(hit.url,60000)).blob();
       $('go').textContent='Analyzing beats…';await wait(50);
       return await analyze(new File([b],id+'.m4a'));
-    }catch(e){errs.push(new URL(base).host+': '+(e.message||e))}
+    }catch(e){errs.push(new URL(hit.base).host+': download '+(e.message||e));$('go').textContent='Finding audio…'}
   }
   throw Error(errs.slice(0,3).join('; ')||'no services available');
 }
 async function ytSong(id){
   let helper=false,why='';try{const r=await fetch('/yt-ping',{cache:'no-store',signal:AbortSignal.timeout(1500)});helper=r.ok&&(await r.json()).ytdlp}catch(e){}
   if(helper)try{const r=await fetch('/yt-audio?id='+id);if(!r.ok)throw Error((await r.text())||'error '+r.status);const b=await r.blob();
-    $('go').textContent='Analyzing beats…';await wait(50);return await analyze(new File([b],id+'.m4a'))}catch(e){why=e.message}
+    $('go').textContent='Analyzing beats…';await wait(50);return await analyze(new File([b],id+'.mp3')).then(x=>{srvList();return x})}catch(e){why=e.message}
   if(!helper&&!ytBpm&&!(+$('bpmo').value>=50))try{return await ytViaPiped(id)}catch(e){why=e.message}
   const bpm=ytBpm||+$('bpmo').value;
   if(!(bpm>=50))throw Error((why?'Could not get the song ('+why+'). ':'Could not get the song. ')+'To play through the YouTube player instead, open "Tap the tempo" under the link, or type a BPM');
@@ -807,6 +822,38 @@ function sabers(){
 const cbSet=()=>{COL.R=COL.wall=COL.pillar=COL.gap=$('cb').checked?'#ffb000':'#ff3b5c';blades[1].children[1].material.color.set(COL.R);try{localStorage.mscb=$('cb').checked?1:''}catch(e){}};
 $('cb').onchange=cbSet;try{if(localStorage.mscb){$('cb').checked=true;cbSet()}}catch(e){}
 $('ts').onchange=()=>{for(const i of ['hud','say'])$(i).style.fontSize=$('ts').value?$('ts').value+'px':''};
+// ---- Server library: songs the server.py computer keeps for every device on the network ----
+let srvOn=false;
+async function srvList(keep){
+  try{
+    const r=await fetch('/yt-ping',{cache:'no-store',signal:AbortSignal.timeout(1500)});const p=await r.json();if(!p.ok)throw 0;srvOn=true;
+    const l=await(await fetch('/api/songs',{cache:'no-store'})).json(),q=$('srvsel'),cur=keep||q.value;
+    q.innerHTML='';q.add(new Option(l.length?'Pick a saved song…':'No saved songs yet',''));
+    for(const x of l)q.add(new Option((x.source=='youtube'?'▶ ':'♪ ')+x.title,x.file));
+    if(cur&&[...q.options].some(o=>o.value==cur))q.value=cur;
+    $('srvbox').hidden=false;
+    $('ytsave').hidden=!p.ytdlp;
+    $('srvn').textContent=(p.ytdlp?'YouTube downloads: on. ':'YouTube downloads: off (python -m pip install yt-dlp). ')+(p.mp3?'Saved as MP3. ':'Saved as m4a (install imageio-ffmpeg for MP3). ')+
+      'Choosing a file in "Your MP3" above also adds it here.';
+  }catch(e){srvOn=false;$('srvbox').hidden=true}
+}
+$('srvsel').onchange=async()=>{const f=$('srvsel').value;if(!f){libFile=null;return}
+  $('srvn').textContent='Loading…';try{const r=await fetch('/songs/'+encodeURIComponent(f));if(!r.ok)throw Error('error '+r.status);
+    libFile=new File([await r.blob()],f);$('mp3').value='';$('yturl').value='';$('srvn').textContent='Ready. Press Start game.'}catch(e){libFile=null;$('srvn').textContent='Could not load: '+e.message}};
+$('srvdel').onclick=async()=>{const f=$('srvsel').value;if(!f){$('srvn').textContent='Pick a song first';return}
+  if(!confirm('Remove "'+$('srvsel').selectedOptions[0].text+'" from the library?'))return;
+  try{const r=await fetch('/api/song?file='+encodeURIComponent(f),{method:'DELETE'});if(!r.ok)throw Error('error '+r.status);libFile=null;await srvList('');$('srvn').textContent='Removed.'}catch(e){$('srvn').textContent=e.message}};
+$('ytsave').onclick=async()=>{const id=ytId($('yturl').value);if(!id){$('srvn').textContent='Paste a YouTube link above first';return}
+  $('ytsave').disabled=true;$('srvn').textContent='Downloading… this can take a minute';
+  try{const r=await fetch('/yt-audio?id='+id);if(!r.ok)throw Error((await r.text())||'error '+r.status);await r.blob();await srvList('');
+    const o=[...$('srvsel').options].find(o=>o.value.startsWith(id+'.'));if(o){$('srvsel').value=o.value;$('srvsel').onchange()}else $('srvn').textContent='Saved.'}
+  catch(e){$('srvn').textContent='Could not download: '+e.message}$('ytsave').disabled=false};
+$('mp3').addEventListener('change',async()=>{const f=$('mp3').files[0];if(!f||!srvOn)return;libFile=null;
+  $('srvn').textContent='Adding "'+f.name+'" to the library…';
+  try{const r=await fetch('/api/upload?name='+encodeURIComponent(f.name),{method:'POST',body:f});if(!r.ok)throw Error(await r.text());
+    const j=await r.json();await srvList(j.file);$('srvn').textContent='Added to the library, so your other devices can play it too.'}
+  catch(e){$('srvn').textContent='Could not add to the library: '+e.message}});
+srvList();
 let libFile=null;fetch('songs.json').then(r=>r.json()).then(l=>{const q=document.createElement('select');q.add(new Option('Bundled songs',''));for(const x of l)q.add(new Option(x.name,x.file));
   q.onchange=async()=>{libFile=q.value?new File([await(await fetch('music/'+q.value)).blob()],q.value):null};$('mp3').after(q)}).catch(()=>{});
 const PROG={'Desk break':{diff:'Easy',mode:'quick',seat:1,low:1},'Morning wake-up':{diff:'Easy',mode:'quick'},'Cardio burn':{diff:'Hard',mode:'song'},'Senior-friendly':{diff:'Easy',mode:'quick',seat:1,low:1},'Core & mobility':{diff:'Easy',mode:'zen'},'Kids play':{diff:'Easy',mode:'kids'},'Dance party':{diff:'Normal',mode:'dance'},'Evening yoga':{diff:'Easy',mode:'yoga'}};

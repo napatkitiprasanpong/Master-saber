@@ -4,6 +4,22 @@ A webcam motion-capture exercise rhythm game that runs in your browser. Blocks f
 
 > **Status: v0.17.0, early development.** Some features have been checked in headless Chromium with synthetic poses, but the game has not yet been tested or tuned with a real camera. Expect detection thresholds to need adjustment.
 
+## Song library on your own computer (all devices)
+
+Run `start.bat` (Windows) or `./start.sh` on the computer that should keep the songs. It installs and updates `yt-dlp`, an MP3 converter and the certificate tool once, then prints two addresses:
+
+- `http://localhost:8000` for this computer.
+- `https://<this computer's address>:8443` for phones and tablets on the same Wi-Fi. The first visit shows a certificate warning because the server made the certificate itself. Continue once and the camera works. Plain `http://` addresses do not get the camera on phones.
+
+What you can do in the menu:
+
+- **Paste a YouTube link and start.** The server downloads it as MP3 into the `songs/` folder and builds the beatmap. The song stays in the library.
+- **Save the YouTube link to the library** downloads without starting the game.
+- **Your MP3:** choosing a file also uploads it to the library.
+- **Server library** lists every saved song, on every device. Pick one and press Start game. **Remove selected song** deletes it.
+
+The server only answers your own network and this computer, never the internet. Do not forward a port to it. If Windows asks about the firewall the first time, allow private networks. If YouTube downloads stop working, run `python -m pip install -U yt-dlp` (`start.bat` does this every time). Only use songs you are allowed to download.
+
 ## Features
 
 **Gameplay**
@@ -81,7 +97,7 @@ Only add music you have the right to share.
 Paste a link into **Music and timing > or a YouTube link**. No MP3 is needed.
 
 - **With the helper (best):** `start.bat` or `python server.py` fetches the audio on your own computer (using `yt-dlp`, installed automatically by `start.bat`) and the game analyzes it like an MP3, so blocks follow the real beats. Downloaded audio is cached in `.ytcache/`; delete the folder any time. If it stops working, update with `python -m pip install -U yt-dlp`.
-- **Public audio service (no helper, works on phones):** if the helper is not running and no tempo is set, the game asks a public Piped service for the audio, downloads it and analyzes it like an MP3. Several services are tried in turn. They break often and may block requests, and using them can go against YouTube's terms. You can enter your own Piped API address under the link. If every service fails, the game falls back to the option below.
+- **Public audio service (no helper, works on phones):** if the helper is not running and no tempo is set, the game asks a public Piped service for the audio, downloads it and analyzes it like an MP3. About 17 built-in services plus the live public list are tried, four at a time. They break often and may block requests, and using them can go against YouTube's terms. You can enter your own Piped API address under the link. If every service fails, the game falls back to the option below.
 - **Without the helper:** the song plays through the YouTube player (small box, bottom right) and the map is built from a tempo. Open **Tap the tempo**, press *Load and play*, and tap on the beat 12 times or more (or type a BPM). Blocks follow a steady grid, not the actual drums, and you may need to nudge **Sync offset**. Needs internet and a video that allows embedding.
 
 Only use songs you have the right to use. Downloading from YouTube can break its terms of service.
