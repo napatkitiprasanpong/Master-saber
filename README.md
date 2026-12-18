@@ -81,6 +81,7 @@ Only add music you have the right to share.
 Paste a link into **Music and timing > or a YouTube link**. No MP3 is needed.
 
 - **With the helper (best):** `start.bat` or `python server.py` fetches the audio on your own computer (using `yt-dlp`, installed automatically by `start.bat`) and the game analyzes it like an MP3, so blocks follow the real beats. Downloaded audio is cached in `.ytcache/`; delete the folder any time. If it stops working, update with `python -m pip install -U yt-dlp`.
+- **Public audio service (no helper, works on phones):** if the helper is not running and no tempo is set, the game asks a public Piped service for the audio, downloads it and analyzes it like an MP3. Several services are tried in turn. They break often and may block requests, and using them can go against YouTube's terms. You can enter your own Piped API address under the link. If every service fails, the game falls back to the option below.
 - **Without the helper:** the song plays through the YouTube player (small box, bottom right) and the map is built from a tempo. Open **Tap the tempo**, press *Load and play*, and tap on the beat 12 times or more (or type a BPM). Blocks follow a steady grid, not the actual drums, and you may need to nudge **Sync offset**. Needs internet and a video that allows embedding.
 
 Only use songs you have the right to use. Downloading from YouTube can break its terms of service.
