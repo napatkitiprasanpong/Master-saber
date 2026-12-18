@@ -50,6 +50,7 @@ input[type=checkbox]:checked{background:#1b6fd6}input[type=checkbox]:checked::af
 .safe:has(:checked){background:#39d98a26;border-color:#39d98a}
 </style>
 <div id="cur" hidden></div><button id="pb" hidden style="position:fixed;left:12px;bottom:12px;z-index:8">II</button><div id="hud"></div><div id="say"></div><div id="entr"></div><div id="en"></div><canvas id="c" width="960" height="720"></canvas>
+<div id="ytbox" style="display:none;position:fixed;right:10px;bottom:10px;width:256px;height:144px;z-index:40;border-radius:8px;overflow:hidden;box-shadow:0 0 18px #000a"><div id="ytp"></div></div>
 <div id="menu"><section class="hero"><h1>Master Saber</h1><div id="msg">
 <p>Punch red with your right hand and blue with your left. Kick green, squat under orange bars, reach up for purple and lean away from walls.</p>
 <p>Clear 2 m × 2 m of floor and stand 2–3 m back with your whole body visible. This is not medical advice. Stop if you feel pain or dizziness. Video stays on your device.</p></div>
@@ -61,12 +62,17 @@ input[type=checkbox]:checked{background:#1b6fd6}input[type=checkbox]:checked::af
 <section class="grid">
 <div class="panel"><h2>Session</h2><div class="g2">
 <label class="f"><span>Difficulty</span><select id="diff"><option>Easy</option><option selected>Normal</option><option>Hard</option></select></label>
-<label class="f"><span>Mode</span><select id="mode"><option value="song">Workout</option><option value="quick">Quick break (4 min)</option><option value="zen">Zen stretch</option><option value="endless">Endless</option></select></label>
+<label class="f"><span>Mode</span><select id="mode"><option value="song">Workout</option><option value="quick">Quick break (4 min)</option><option value="zen">Zen stretch</option><option value="endless">Endless</option><option value="kids">Kids (with an adult nearby)</option><option value="dance">Dance</option><option value="yoga">Yoga flow</option></select></label>
+<label class="f"><span>Intensity (more moves per second)</span><select id="inten"><option value="classic">Classic</option><option value="intense" selected>Intense</option><option value="extreme">Extreme</option></select></label>
 <label class="f"><span>Arms</span><select id="arm"><option value="">Both arms</option><option value="L">Left arm only</option><option value="R">Right arm only</option></select></label>
-<label class="f"><span>Program</span><select id="prog"><option value="">Choose (optional)</option><option>Desk break</option><option>Morning wake-up</option><option>Cardio burn</option><option>Senior-friendly</option><option>Core &amp; mobility</option></select></label>
+<label class="f"><span>Program</span><select id="prog"><option value="">Choose (optional)</option><option>Desk break</option><option>Morning wake-up</option><option>Cardio burn</option><option>Senior-friendly</option><option>Core &amp; mobility</option><option>Kids play</option><option>Dance party</option><option>Evening yoga</option></select></label>
 <label class="f"><span>Weight (kg)</span><input type="number" id="kg" value="60" min="30" max="200"></label></div>
+<p class="hint" id="mh"></p>
 <label class="sw"><input type="checkbox" id="adapt" checked> Auto difficulty</label><label class="sw"><input type="checkbox" id="seat"> Seated</label><label class="sw"><input type="checkbox" id="low"> Low impact</label></div>
 <div class="panel"><h2>Music and timing</h2><label class="f"><span>Your MP3 (optional, stays on this device)</span><input type="file" id="mp3" accept="audio/*"></label>
+<label class="f"><span>Hit sound volume (0 = off)</span><input type="range" id="hvol" min="0" max="100" value="70"></label>
+<label class="f"><span>or a YouTube link (no MP3 needed)</span><input type="url" id="yturl" placeholder="https://www.youtube.com/watch?v=..."></label>
+<details><summary>Helper not running? Tap the tempo instead</summary><p class="hint">Only needed when server.py is not running. Load the video, then tap the button (or press T) on every beat, 12 times or more.</p><div class="g2"><button type="button" id="ytprev" class="ghost">Load and play</button><button type="button" id="yttap" class="ghost">Tap on the beat (T)</button></div><button type="button" id="ytrst" class="ghost">Reset taps</button><p class="hint" id="ytn"></p></details>
 <div class="g2"><label class="f"><span>Sync offset (ms)</span><input type="number" id="off" value="0" step="20"></label><label class="f"><span>Map variation</span><input type="number" id="var" value="1" min="1"></label>
 <label class="f"><span>BPM (optional)</span><input type="number" id="bpmo"></label><label class="f"><span>Hit timing (ms, minus = earlier)</span><input type="number" id="adj" value="0" step="10"></label></div>
 <label class="sw"><input type="checkbox" id="retime"> Redo timing calibration (do this after switching to Bluetooth headphones)</label></div>
@@ -88,21 +94,79 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 window.msReady=1;const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d'),video=document.createElement('video');
 const CDN='./lib/mediapipe';
+const IM=()=>['kids','yoga'].includes($('mode').value)?1:({classic:1,intense:1.6,extreme:2.2})[$('inten').value]||1; // note density multiplier
+try{if(localStorage.msint)$('inten').value=localStorage.msint}catch(e){}$('inten').onchange=()=>{try{localStorage.msint=$('inten').value}catch(e){}};
 const D={Easy:{bpm:80,every:4,travel:2.4,win:.4,r:.55,depth:.2,lean:.25},
 Normal:{bpm:105,every:2,travel:1.8,win:.3,r:.45,depth:.3,lean:.32},
 Hard:{bpm:128,every:2,travel:1.3,win:.23,r:.36,depth:.4,lean:.4}};
-const COL={R:'#ff3b5c',L:'#2fa8ff',kick:'#39d98a',squat:'#ff9f1c',stretch:'#b967ff',wall:'#ff3b5c',up:'#ff7ad9',double:'#ffd23f',jack:'#ffffff',knee:'#b6f23d',clap:'#b967ff',step:'#27e0d0',hook:null,cross:null,lunge:'#ffb347',balance:'#8affc1',bend:'#c58cff',chest:'#ff9de2',jump:'#ffe14d',bomb:'#555a66',press:'#ff8a5c',sidekick:'#5cff9d',heel:'#9dff5c',twist:'#5cc8ff',wallsit:'#ffa94d',lateral:'#7dd3fc',circles:'#c4b5fd',march:'#a3e635',highknee:'#fde047',shoulders:'#a5b4fc',sit:'#fdba74',pillar:'#ff3b5c',gap:'#ff3b5c',lowbar:'#ffe14d'};
-const HOLD={balance:3,bend:2,chest:2,wallsit:3,lateral:1,circles:4,march:4,shoulders:4},LEGS=['wallsit','sidekick','heel','squat','kick','knee','jack','step','lunge','balance','jump','march','highknee','lowbar'],OBS=['wall','pillar','gap','lowbar'];
+const COL={R:'#ff3b5c',L:'#2fa8ff',kick:'#39d98a',squat:'#ff9f1c',stretch:'#b967ff',wall:'#ff3b5c',up:'#ff7ad9',double:'#ffd23f',jack:'#ffffff',knee:'#b6f23d',clap:'#b967ff',step:'#27e0d0',hook:null,cross:null,lunge:'#ffb347',balance:'#8affc1',bend:'#c58cff',chest:'#ff9de2',jump:'#ffe14d',bomb:'#555a66',press:'#ff8a5c',sidekick:'#5cff9d',heel:'#9dff5c',twist:'#5cc8ff',wallsit:'#ffa94d',lateral:'#7dd3fc',circles:'#c4b5fd',march:'#a3e635',highknee:'#fde047',shoulders:'#a5b4fc',sit:'#fdba74',pillar:'#ff3b5c',gap:'#ff3b5c',lowbar:'#ffe14d',calf:'#f0abfc',mountain:'#fcd34d',tree:'#86efac',warrior:'#fb923c',chair:'#93c5fd'};
+const HOLD={balance:3,bend:2,chest:2,wallsit:3,lateral:1,circles:4,march:4,shoulders:4,calf:2,mountain:5,tree:6,warrior:6,chair:5},LEGS=['calf','chair','warrior','tree','wallsit','sidekick','heel','squat','kick','knee','jack','step','lunge','balance','jump','march','highknee','lowbar'],OBS=['wall','pillar','gap','lowbar'];
 const phone=matchMedia('(pointer:coarse)').matches;let wake=null,down=0,tip='',check={at:0,h:0,m:0},reach={s:1,u:.8},cal2,lag=null;
 try{const v=parseFloat(localStorage.mslag);if(v>=0&&v<=.4)lag=v}catch(e){}
 const hue=n=>COL[n.type]||COL[n.s];let song=null,src=null,W=120,C=0,END=0,vel={},map;
 let pose,ac,d,state='menu',P=null,base=null,notes=[],t0,beat,score,combo,best,hits,total,energy,lost=0,calStart=0,samples=[],upHold=0,end=0,prev={},last=0,lowerBody;
 
 let form=0,formN=0,formNow=1,ftip='',dens=1,fdt=.03,ft=0,jt=0;
+
+// ---- YouTube link support (v0.16.0) ----
+// Mode 1: server.py fetches the audio on this computer and the normal beat analysis runs on it.
+// Mode 2: no helper: play through the YouTube player and build the map from a tapped tempo.
+let yt=null,ytMode=null,ytTaps=[],ytBpm=0,ytPhase=0,ytAPI=null,ytErr=0;
+const ytId=u=>{try{const x=new URL(u.trim()),h=x.hostname.replace(/^(www|m|music)\./,'');let v=null;
+  if(h=='youtu.be')v=x.pathname.slice(1);else if(h=='youtube.com')v=x.searchParams.get('v')||(x.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{11})/)||[])[1];
+  return /^[\w-]{11}$/.test(v||'')?v:null}catch(e){return null}};
+const ytApi=()=>ytAPI||(ytAPI=new Promise((ok,no)=>{if(window.YT&&YT.Player)return ok();window.onYouTubeIframeAPIReady=ok;
+  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{ytAPI=null;no(Error('could not load the YouTube player (internet needed)'))};document.head.append(s)}));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function ytLoad(id){
+  await ytApi();$('ytbox').style.display='block';ytErr=0;
+  if(!yt)await new Promise(ok=>{yt=new YT.Player('ytp',{width:256,height:144,videoId:id,playerVars:{playsinline:1,rel:0,disablekb:1,origin:location.origin},events:{onReady:ok,onError:e=>{ytErr=e.data}}})});
+  else yt.cueVideoById(id);
+  const len=()=>(yt.getVideoData&&yt.getVideoData().video_id==id&&yt.getDuration())||0;let dur=0;
+  for(let i=0;i<40&&!dur&&!ytErr;i++){await wait(100);dur=len()}
+  if(!dur&&!ytErr){yt.mute();yt.playVideo();for(let i=0;i<50&&!dur&&!ytErr;i++){await wait(100);dur=len()}yt.pauseVideo();yt.seekTo(0,true);yt.unMute()}
+  if(ytErr)throw Error('YouTube will not play this video here (error '+ytErr+'). Use the helper (server.py) instead');
+  if(!dur)throw Error('could not read the video length');return dur;
+}
+function ytStop(){if(yt)try{yt.pauseVideo()}catch(e){}ytMode=null}
+function ytHook(){if(ac.ytH)return;ac.ytH=1;const s=ac.suspend.bind(ac),r=ac.resume.bind(ac);
+  ac.suspend=()=>{if(ytMode&&yt)try{yt.pauseVideo()}catch(e){}return s()};
+  ac.resume=()=>{if(ytMode&&ytMode.cmd&&yt&&state!='menu')try{yt.playVideo()}catch(e){}return r()}}
+function ytStart(){ytMode={go:t0,last:ac.currentTime,cmd:0};yt.seekTo(0,true);yt.pauseVideo()}
+// keep the game clock locked to the YouTube player's clock
+function ytSync(){const m=ytMode;if(!m||!yt||state!='play'&&state!='pause')return;
+  const a=ac.currentTime,dt=a-m.last;m.last=a;if(state!='play')return;
+  if(!m.cmd){if(a>=m.go){m.cmd=1;yt.playVideo()}return}
+  const st=yt.getPlayerState(),ct=yt.getCurrentTime();
+  if(st!=1||ct<.05){if(m.cmd==2)t0+=dt;else t0=a;return}
+  const tgt=a-ct;if(m.cmd==1||Math.abs(tgt-t0)>.3)t0=tgt;else t0+=(tgt-t0)*.08;m.cmd=2}
+// no audio data from an embed, so build a stand-in "song": steady beats, with louder and quieter phrases
+function fakeSong(dur,bpm,ph,id){const fps=100,n=Math.ceil(dur*fps),low=new Float32Array(n),mid=new Float32Array(n),high=new Float32Array(n),on=new Float32Array(n),beat=60/bpm,lv=[.35,.45,.6,.7,.5,.65,.85,1];
+  for(let i=0;i<n;i++){const b=(i/fps-ph)/beat,k=Math.floor(b),f=b-k,bar=Math.floor(b/4),e=lv[((bar%8)+8)%8],pl=Math.exp(-f*7),off=Math.exp(-Math.abs(f-.5)*14);
+    low[i]=e*(.25+.75*pl*(k%2==0?1:.6));mid[i]=e*(.3+.5*off);high[i]=e*(.2+.4*off);on[i]=f<.04?e*(k%4==0?1:k%2==0?.8:.6):0}
+  let seed=0;for(const c of id)seed=(seed*31+c.charCodeAt(0))%2147483647;
+  return{yt:id,buf:{duration:dur},low,mid,high,on,fps,bpm,phase:ph*fps,seed}}
+async function ytSong(id){
+  let helper=false,why='';try{const r=await fetch('/yt-ping',{cache:'no-store',signal:AbortSignal.timeout(1500)});helper=r.ok&&(await r.json()).ytdlp}catch(e){}
+  if(helper)try{const r=await fetch('/yt-audio?id='+id);if(!r.ok)throw Error((await r.text())||'error '+r.status);const b=await r.blob();
+    $('go').textContent='Analyzing beats…';await wait(50);return await analyze(new File([b],id+'.m4a'))}catch(e){why=e.message}
+  const bpm=ytBpm||+$('bpmo').value;
+  if(!(bpm>=50))throw Error((why?'The helper could not get the song ('+why+'). ':'The helper (server.py) is not running. ')+'To play through the YouTube player instead, open "Tap the tempo" under the link, or type a BPM');
+  const dur=await ytLoad(id);if(dur<45||dur>600)throw Error('use a song between 45 seconds and 10 minutes');
+  return fakeSong(dur,bpm,ytBpm?ytPhase:0,id)}
+function ytFit(){const t=ytTaps;if(t.length<4)return;const iv=t.slice(1).map((x,i)=>x-t[i]).sort((a,b)=>a-b),med=iv[iv.length>>1],ks=t.map(x=>Math.round((x-t[0])/med));
+  let n=t.length,sx=0,sy=0,sxx=0,sxy=0;ks.forEach((k,i)=>{sx+=k;sy+=t[i];sxx+=k*k;sxy+=k*t[i]});const dn=n*sxx-sx*sx;if(!dn)return;
+  const per=(n*sxy-sx*sy)/dn,ph=(sy-per*sx)/n,res=Math.sqrt(t.reduce((a,x,i)=>a+(x-(ph+per*ks[i]))**2,0)/n);ytBpm=60/per;ytPhase=((ph%per)+per)%per;
+  $('ytn').textContent='Tempo '+ytBpm.toFixed(1)+' BPM from '+n+' taps (±'+Math.round(res*1000)+' ms)'+(n<12?'. Tap 12 times or more for a steadier result':'')}
+const ytTap=()=>{if(!yt||yt.getPlayerState()!=1){$('ytn').textContent='Load and play the video first';return}ytTaps.push(yt.getCurrentTime());ytFit();if(ytTaps.length<4)$('ytn').textContent='Keep tapping ('+ytTaps.length+')'};
+$('ytprev').onclick=async()=>{const id=ytId($('yturl').value);if(!id){$('ytn').textContent='Paste a YouTube link above first';return}
+  $('ytn').textContent='Loading…';try{await ytLoad(id);yt.playVideo();ytTaps=[];ytBpm=0;$('ytn').textContent='Playing. Tap on every beat.'}catch(e){$('ytn').textContent=e.message}};
+$('yttap').onclick=ytTap;$('ytrst').onclick=()=>{ytTaps=[];ytBpm=0;$('ytn').textContent=''};
+$('yturl').onchange=()=>{ytTaps=[];ytBpm=0;$('ytn').textContent=''};
 $('go').onclick=async()=>{
   navigator.wakeLock?.request('screen').then(w=>wake=w).catch(()=>{});$('go').disabled=true;$('go').textContent='Loading…';
   try{
-    if(!$('safe').checked)throw Error('tick the safety checklist first');d={...D[$('diff').value]};if($('low').checked)d.depth=Math.min(d.depth,.2);ac=ac||new AudioContext();await ac.resume();
+    if(!$('safe').checked)throw Error('tick the safety checklist first');d={...D[$('diff').value]};d.travel=Math.max(1,d.travel/Math.sqrt(IM()));if(KIDS()){d.win=.55;d.r=.7;d.travel=2.8;d.depth=.15;d.lean=.2;d.bpm=80}else if(MD()=='yoga'){d.travel=3;d.depth=.2}if($('low').checked)d.depth=Math.min(d.depth,.2);ac=ac||new AudioContext();ytHook();await ac.resume();
     if(!pose){
       const v=await import(CDN+'/vision_bundle.mjs');
       pose=await v.PoseLandmarker.createFromOptions(await v.FilesetResolver.forVisionTasks(CDN+'/wasm'),{runningMode:'VIDEO',baseOptions:{delegate:'GPU',
@@ -110,14 +174,17 @@ $('go').onclick=async()=>{
       video.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:phone?640:960},height:{ideal:phone?480:720}}});video.playsInline=true;await video.play();
       cv.width=video.videoWidth;cv.height=video.videoHeight;requestAnimationFrame(loop);
     }
-    src&&src.stop();src=null;song=null;const file=$('mp3').files[0]||libFile;
+    src&&src.stop();src=null;ytStop();song=null;const file=$('mp3').files[0]||libFile,yu=$('yturl').value.trim(),yid=!file&&yu&&ytId(yu);
+    if(!file&&yu&&!yid)throw Error('that does not look like a YouTube link');
     if(file){$('go').textContent='Analyzing beats…';await new Promise(r=>setTimeout(r,50));song=await analyze(file)}
+    else if(yid){$('go').textContent='Getting the song…';song=await ytSong(yid)}
     $('menu').hidden=true;state='cal';samples=[];calStart=0;
   }catch(e){$('msg').innerHTML='<p>Could not start: '+e.message+'. Check camera permission and that lib/pose_landmarker_lite.task exists (start.bat downloads it once), then try again.</p>';pose=null}
   $('go').disabled=false;$('go').textContent='Start game';
 };
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();
   if(k=='q'&&(state=='play'||state=='pause')){ac.resume();finish(Math.max(0,ac.currentTime-t0));return}
+  if(k=='t'&&state=='menu'&&yt&&document.activeElement.tagName!='INPUT'){ytTap();return}
   if(k=='['||k==']'){$('adj').value=+$('adj').value+(k==']'?20:-20);ft=performance.now()+1500;return}
   if(k!='p')return;
   if(state=='play'){state='pause';ac.suspend()}else if(state=='pause'){state='play';lost=0;ac.resume()}});
@@ -140,7 +207,7 @@ function calibrate(now){
   if(!P){calStart=0;samples=[];return text('Step back until your head and hips are visible',.5)}
   calStart=calStart||now;
   const s=mid(P,11,12),h=mid(P,23,24);
-  samples.push({kl:P[25].y,kr:P[26].y,sw:Math.abs(P[11].x-P[12].x),x:h.x,y:h.y,sx:s.x,sy:s.y,L:Math.hypot(s.x-h.x,s.y-h.y),ny:P[0].y,al:P[27].y,ar:P[28].y,leg:Math.min(P[27].v,P[28].v)});
+  samples.push({kl:P[25].y,kr:P[26].y,sw:Math.abs(P[11].x-P[12].x),x:h.x,y:h.y,sx:s.x,sy:s.y,L:Math.hypot(s.x-h.x,s.y-h.y),ny:P[0].y,al:P[27].y,ar:P[28].y,leg:Math.min(P[27].v,P[28].v),hl:(P[29].y-P[31].y+P[30].y-P[32].y)/2,hv:Math.min(P[29].v,P[30].v,P[31].v,P[32].v)});
   text('Stand tall, arms down: '+Math.ceil(3-(now-calStart)/1000)+(calibrate.dark?'  (room is dark, add light)':''),.5);
   if(now-calStart<3000)return;
   base={};for(const k in samples[0])base[k]=samples.reduce((a,q)=>a+q[k],0)/samples.length;
@@ -167,7 +234,7 @@ async function analyze(file){
 function generate(){
   const {low,mid,high,on,fps,bpm,phase,seed,buf}=song,L=$('diff').value,dur=buf.duration;
   let r=(seed+7919*(+$('var').value||1))%2147483647||1;const rnd=()=>(r=r*48271%2147483647)/2147483647;
-  const gap={Easy:1.4,Normal:.85,Hard:.55}[L]*dens,every={Easy:22,Normal:12,Hard:8}[L],beatS=60/bpm,step=beatS/(L=='Easy'?1:2);
+  const m=IM(),gap={Easy:1.4,Normal:.85,Hard:.55}[L]*dens/m,every={Easy:22,Normal:12,Hard:8}[L]/Math.sqrt(m),beatS=60/bpm,step=beatS/((L=='Easy'&&m<1.5?1:2)*(m>=2?2:1));
   const at=(a,t)=>{let v=0;for(let i=Math.round(t*fps)-2;i<=t*fps+2;i++)v=Math.max(v,a[i]||0);return v};
   const grid=[];for(let t=phase/fps;t<dur-1;t+=step)if(t>3){const k=Math.round((t-phase/fps)/beatS*2);
     grid.push({t,score:.5*at(on,t)+.3*(k%8==0?1:k%2==0?.6:0)+.2*at(mid,t)})}
@@ -175,10 +242,10 @@ function generate(){
   const barS=beatS*4,raw=[];for(let t=phase/fps;t<dur;t+=barS){let v=0,c=0;for(let i=Math.round(t*fps);i<(t+barS)*fps&&i<low.length;i++,c++)v+=low[i]+mid[i]+high[i];raw.push(v/(c||1))}
   const sm=raw.map((v,i)=>((raw[i-1]??v)+v+(raw[i+1]??v))/3),rank=[...sm].sort((a,b)=>a-b),q1=rank[rank.length*.25|0],q3=rank[rank.length*.7|0];
   const barOf=t=>Math.max(0,Math.floor((t-phase/fps)/barS)),level=i=>sm[i]<=q1?0:sm[i]>=q3?2:1;
-  const cut=[...grid].map(g=>g.score).sort((a,b)=>a-b)[grid.length*({Easy:.5,Normal:.45,Hard:.3}[L])|0];
+  const cut=[...grid].map(g=>g.score).sort((a,b)=>a-b)[grid.length*({Easy:.5,Normal:.45,Hard:.3}[L]/m)|0];
   let last=0,obs=W,side=0,squats=0,legs=[],pt='',sitT=W;const out=[];
   for(const g of grid){
-    const t=g.t,gentle=t<W||t>C;const bar=barOf(t),lv=level(bar),rest=bar%(L=='Easy'?4:8)==(L=='Easy'?3:7);
+    const t=g.t,gentle=t<W||t>C;const bar=barOf(t),lv=level(bar),RP=L=='Easy'?4:8,rest=m<1.5?bar%RP==RP-1:m<2?bar%(2*RP)==2*RP-1:false;
     if(!gentle&&rest)continue;
     if(g.score<cut||t-last<(gentle?Math.max(2,gap*2):gap*[1.6,1,.9][lv]))continue;
     const rise=!gentle&&lv<2&&level(bar+1)==2&&t-obs>6;
@@ -197,7 +264,7 @@ function generate(){
     if(['lowbar','jump'].includes(type)&&['lowbar','jump','squat','lunge','wallsit'].includes(pt))type='pillar';
     // fatigue budget: limit leg moves per minute and squats in a row
     legs=legs.filter(x=>t-x<60);
-    if(LEGS.includes(type)){if(legs.length>={Easy:8,Normal:14,Hard:22}[L]||(type=='squat'&&squats>=2))type='punch';else legs.push(t)}
+    if(LEGS.includes(type)){if(legs.length>={Easy:8,Normal:14,Hard:22}[L]*m||(type=='squat'&&squats>=2))type='punch';else legs.push(t)}
     squats=type=='squat'?squats+1:0;pt=type;
     out.push({t,type,s:(side^=1)?'R':'L',hold:HOLD[type]});last=t+(HOLD[type]||0)+(['squat','wall','step','jack','stretch','pillar','gap','lowbar'].includes(type)?.6:0)+(type=='sit'?1.5:0);
   }
@@ -209,6 +276,7 @@ function variant(t,r){const hard=$('diff').value=='Hard',easy=$('diff').value=='
   if(t=='squat'&&!easy&&r>=.35&&r<.5)return 'wallsit';
   if(t=='kick'&&!easy&&r<.3)return 'sidekick';
   if(t=='knee'&&!easy&&r<.3)return 'heel';
+  if(t=='knee'&&!easy&&r>=.5&&r<.6)return 'calf';
   if(t=='knee'&&easy&&r>=.5)return 'march';
   if(t=='knee'&&!easy&&r>=.6&&r<.8)return 'highknee';
   if(t=='knee'&&!easy&&r>=.8)return 'march';
@@ -219,6 +287,7 @@ function variant(t,r){const hard=$('diff').value=='Hard',easy=$('diff').value=='
   if(t=='wall'&&!easy&&!hard&&r<.4)return 'pillar';
   return t}
 function allow(t){
+  if(!lowerBody){if(t=='tree'||t=='chair')return 'mountain';if(t=='warrior')return 'lateral';if(t=='calf')return 'shoulders'}
   if(t=='jump'&&$('low').checked)t='clap';
   if(t=='lowbar'&&($('low').checked||!lowerBody))t='pillar';
   if(!lowerBody&&['lunge','balance','jump','wallsit','sidekick','heel'].includes(t))return 'clap';
@@ -253,14 +322,14 @@ function shape(){
   const zen=$('mode').value=='zen',arm=$('arm').value,calm=['stretch','circles','bend','shoulders','chest','lateral','clap'];
   if(zen){let free=0;notes=notes.filter(n=>n.t>=free&&(free=n.t+5));notes.forEach((n,i)=>{n.type=calm[i%calm.length];n.hold=HOLD[n.type]})}
   if(arm)for(const n of notes){
-    if(['double','clap','chest','jack','press','twist','lateral'].includes(n.type)){n.type='punch';n.hold=0}
+    if(['double','clap','chest','jack','press','twist','lateral','mountain','warrior','tree','chair'].includes(n.type)){n.type='punch';n.hold=0}
     if(['punch','hook','cross','up','bend'].includes(n.type))n.s=arm}
 }
 function adapt(now){
-  if(!$('adapt').checked||now<check.at||now>=C)return;
+  if(!$('adapt').checked||now<check.at||now>=C||KIDS()||MD()=='yoga')return;
   const h=hits-check.h,m=notes.filter(n=>n.res==2).length-check.m,n=h+m;
   check={at:now+30,h:hits,m:check.m+m};if(n<8)return;
-  const acc=h/n,base_=D[$('diff').value];
+  const acc=h/n,base_={...D[$('diff').value],travel:Math.max(1,D[$('diff').value].travel/Math.sqrt(IM()))};
   if(acc>.95)d.travel=Math.max(base_.travel*.75,d.travel*.92);
   else if(acc<.6){d.travel=Math.min(base_.travel*1.3,d.travel*1.1);
     let i=0;for(const q of notes)if(!q.res&&q.t>now+d.travel&&q.t<now+30&&i++%3==2){q.res=3;total--}}
@@ -285,11 +354,53 @@ const pause=()=>{if(state=='play'){state='pause';ac.suspend()}else if(state=='pa
 $('pb').onclick=pause;document.addEventListener('visibilitychange',()=>{if(document.hidden&&state=='play')pause()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
+
+// ---- kids, dance and yoga modes (v0.17.0) ----
+const MD=()=>$('mode').value,KIDS=()=>MD()=='kids';let kc=null;
+const KL={punch:'POP!',clap:'CLAP!',stretch:'REACH',jack:'STAR!',squat:'FROG',march:'MARCH',lateral:'WINGS',circles:'SPIN',knee:'KNEE',up:'ROCKET',balance:'BIRD',press:'PUSH',step:'STEP',calf:'TOES',twist:'TWIST',double:'BOTH',shoulders:'SHRUG'};
+const KCHEER=['Great job!','Awesome!','You are a star!','Keep going!','Super!','Wow!'];
+// 8-count dance routines (type, side); each is danced twice before the next one
+const DANCE=[[['step','R'],['step','L'],['punch','R'],['punch','L'],['up','R'],['up','L'],['clap'],['jack']],
+  [['knee','R'],['knee','L'],['hook','R'],['hook','L'],['press'],['press'],['twist'],['clap']],
+  [['sidekick','R'],['sidekick','L'],['cross','R'],['cross','L'],['double'],['jack'],['step','R'],['step','L']],
+  [['highknee','R'],['highknee','L'],['up','R'],['up','L'],['clap'],['double'],['punch','R'],['punch','L']]];
+const FLOW=[['shoulders'],['circles'],['mountain'],['chair'],['mountain'],['warrior'],['bend','R'],['bend','L'],['tree','R'],['tree','L'],['calf'],['chest'],['lateral'],['stretch'],['shoulders']],
+  HYOGA={shoulders:4,circles:4,mountain:5,chair:6,warrior:8,tree:8,bend:5,chest:5,stretch:5,calf:4,lateral:5};
+function modeNotes(){
+  const m=MD(),L=$('diff').value,out=[],dur=song?song.buf.duration:{kids:240,dance:{Easy:180,Normal:240,Hard:300}[L],yoga:{Easy:360,Normal:480,Hard:720}[L]}[m],
+    beatS=60/(song?song.bpm:d.bpm),t00=song?song.phase/song.fps:0,snap=t=>song?t00+Math.ceil((t-t00)/beatS-1e-6)*beatS:t;
+  W=0;C=m=='yoga'?dur+1:dur-(m=='kids'?25:30);END=song?dur+1:dur+3;
+  const add=(type0,s,hold,t)=>{const type=allow(type0);out.push({t,type,s,hold:hold===undefined?HOLD[type]:hold})},
+    cool=(a,b)=>{let t=a,i=0;while(t<b){const ty=['shoulders','stretch','clap'][i%3];add(ty,i++%2?'R':'L',undefined,t);t+=6+(HOLD[ty]||0)}};
+  if(m=='kids'){const cyc=['punch','clap','punch','up','stretch','march','punch','lateral','squat','punch','jack','knee','clap','circles','punch','calf'],sp=Math.ceil(1.4/beatS)*beatS;
+    for(let t=snap(4),i=0;t<C;i++){const ty=allow(cyc[i%cyc.length]);add(cyc[i%cyc.length],i%2?'R':'L',undefined,t);t=snap(t+(HOLD[ty]||0)+sp)}
+    cool(C,dur-2)}
+  if(m=='dance'){const step=(L=='Easy'?2:1)*beatS,rest=(L=='Easy'?4:2)*beatS;let t=snap(4),rep=0,pi=0;
+    while(t<C){for(const [type,s] of DANCE[pi%DANCE.length]){if(t>=C)break;const ty=allow(type);add(type,s||(out.length%2?'R':'L'),undefined,t);t=snap(t+Math.max(step,(HOLD[ty]||0)+.4))}
+      t=snap(t+rest);if(++rep%2==0)pi++}
+    cool(C,dur-2)}
+  if(m=='yoga'){const k={Easy:.75,Normal:1,Hard:1.3}[L];let t=snap(5);
+    for(let i=0;t<dur-20;i++){const [type,s]=FLOW[i%FLOW.length],h=Math.round(HYOGA[type]*k);add(type,s||(i%2?'R':'L'),h,t);t=snap(t+h+6)}}
+  return out}
+const MH={kids:'Kids mode: short, gentle moves, big targets and stars. An adult should stay nearby and keep the space clear.',dance:'Dance: 8-count routines on the beat. Each routine repeats so you can learn it. Works with an MP3 or YouTube link too.',yoga:'Yoga flow: slow poses to hold, with breathing cues and no beat. Stop if anything hurts. Poses work best facing the camera.'};
+function modeHint(){$('mh').textContent=tr(MH[MD()]||'');if(KIDS())$('diff').value='Easy'}
+$('mode').addEventListener('change',modeHint);
+function phaseLabel(now){const m=MD();if(now<0)return 'Get ready';if(m=='kids')return now<C?'Play time':'Wind down';if(m=='yoga')return 'Flow';if(m=='dance')return now<C?'Dance':'Cool-down';return now<W?'Warm-up':now<C?'Main set':'Cool-down'}
+Object.assign(TH,{'Kids (with an adult nearby)':'เด็ก (มีผู้ใหญ่อยู่ใกล้ ๆ)','Dance':'เต้น','Yoga flow':'โยคะ','Kids play':'เด็กเล่น','Dance party':'ปาร์ตี้เต้น','Evening yoga':'โยคะยามเย็น',
+  'Intensity (more moves per second)':'ความเข้มข้น (ท่าต่อวินาทีมากขึ้น)','Classic':'คลาสสิก','Intense':'เข้มข้น','Extreme':'สุดโหด','Hit sound volume (0 = off)':'ระดับเสียงเมื่อโดน (0 = ปิด)',
+  'New: rise onto your toes, heels up, hold':'ใหม่: เขย่งปลายเท้า ยกส้นเท้า ค้างไว้','New: stand tall, hands together overhead, hold':'ใหม่: ยืนตรง ประสานมือเหนือศีรษะ ค้างไว้','New: stand on one leg, hands together, hold':'ใหม่: ยืนขาเดียว ประสานมือ ค้างไว้',
+  'New: wide stance, arms straight out, bend a little, hold':'ใหม่: ยืนกว้าง กางแขนตรงออกข้าง ย่อเข่าเล็กน้อย ค้างไว้','New: sit back as if on a chair, arms up, hold':'ใหม่: นั่งลงเหมือนนั่งเก้าอี้ ยกแขนขึ้น ค้างไว้',
+  'Keep your heels down':'กดส้นเท้าลงกับพื้น','Great job!':'เก่งมาก!','Awesome!':'สุดยอด!','You are a star!':'หนูคือดาวเด่น!','Keep going!':'สู้ต่อไป!','Super!':'ยอดเยี่ยม!','Wow!':'ว้าว!',
+  'Kids mode: short, gentle moves, big targets and stars. An adult should stay nearby and keep the space clear.':'โหมดเด็ก: ท่าสั้น ๆ เบา ๆ เป้าใหญ่ และมีดาว ควรมีผู้ใหญ่อยู่ใกล้ ๆ และเคลียร์พื้นที่ให้โล่ง'});
 function build(){
   const off=+$('off').value/1000;score=combo=best=hits=0;energy=100;form=formN=0;formNow=1;ftip='';dens=1;prev={};vel={};upHold=0;lost=0;beat=0;
-  if(song){
+  if(['kids','dance','yoga'].includes(MD())){
+    notes=modeNotes();
+    if(song){notes.forEach(n=>n.t+=off);t0=ac.currentTime+3;if(song.yt)ytStart();else{src=ac.createBufferSource();src.buffer=song.buf;src.connect(ac.destination);src.start(t0)}}
+    else t0=ac.currentTime;
+  }else if(song){
     const dur=song.buf.duration;W=Math.min(60,dur*.2);C=dur-W;END=dur+1;notes=generate();for(let k=0;k<3&&notes.length&&bot(notes)<.95;k++){dens*=1.25;notes=generate()}notes.forEach(n=>n.t+=off);
-    t0=ac.currentTime+3;src=ac.createBufferSource();src.buffer=song.buf;src.connect(ac.destination);src.start(t0);
+    t0=ac.currentTime+3;if(song.yt)ytStart();else{src=ac.createBufferSource();src.buffer=song.buf;src.connect(ac.destination);src.start(t0)}
   }else{
     const m=$('mode').value,main=m=='quick'?120:m=='endless'?3600:{Easy:180,Normal:360,Hard:660}[$('diff').value],spb=60/d.bpm;W=m=='quick'?60:120;C=W+main;END=C+123;notes=[];
     const cyc=['punch','punch','up','squat','punch','double','kick','punch','knee','wall','clap','jack','punch','step','stretch','punch'];
@@ -297,7 +408,7 @@ function build(){
       let type=allow(t<W?(i%4==3?'circles':'punch'):t>=C?(i%3==0?'shoulders':i%2?'stretch':'clap'):variant(cyc[i%cyc.length],(i*.618)%1));
       if(t>=W&&t<C&&i%10==7&&$('seat').checked)type='sit';
       notes.push({t,type,s:(i+(i/cyc.length|0))%2?'R':'L',hold:HOLD[type]});
-      t+=(HOLD[type]||0)+(type=='sit'?2:0)+(t>=C?6:spb*(t<W?4:d.every+(type=='punch'?0:2)));
+      t+=(HOLD[type]||0)+(type=='sit'?2:0)+(t>=C?6:t<W?spb*4:Math.max(.5,spb*(d.every+(type=='punch'?0:2))/IM()));
     }
     t0=ac.currentTime;
   }
@@ -311,7 +422,7 @@ function tone(f,at,len,vol,type='sine',to){const o=ac.createOscillator(),a=ac.cr
   a.gain.setValueAtTime(vol,at);a.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(a).connect(ac.destination);o.start(Math.max(at,ac.currentTime));o.stop(at+len)}
 function music(){
   if(song)return;
-  const spb=60/d.bpm,zen=$('mode').value=='zen',bass=[55,55,43.65,49],scale=[440,523,587,659,784];
+  const spb=60/d.bpm,zen=['zen','yoga'].includes($('mode').value),bass=[55,55,43.65,49],scale=[440,523,587,659,784];
   while(beat*spb<ac.currentTime-t0+.2){
     const at=t0+beat*spb,root=bass[(beat/8|0)%4];
     if(zen){if(beat%4==0)for(const m of [4,5,6])tone(root*m,at,spb*4,.06)}
@@ -320,10 +431,34 @@ function music(){
     beat++;
   }
 }
+
+// ---- hit sounds (v0.16.2) ----
+try{if(localStorage.mshv!=null)$('hvol').value=localStorage.mshv}catch(e){}
+$('hvol').onchange=()=>{try{localStorage.mshv=$('hvol').value}catch(e){}};
+let nzb=null;const SC=[523,587,659,784,880,1047,1175,1319];
+function sfxOut(side){const v=(+$('hvol').value||0)/100;if(!v||!ac)return null;const o=ac.createGain();o.gain.value=v;let dst=ac.destination;
+  if(ac.createStereoPanner){const pn=ac.createStereoPanner();pn.pan.value=side=='R'?.5:side=='L'?-.5:0;pn.connect(dst);dst=pn}o.connect(dst);return o}
+function noise(out,t,len,f,q,vol,sweep){nzb=nzb||(()=>{const b=ac.createBuffer(1,ac.sampleRate*.4,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;return b})();
+  const s=ac.createBufferSource(),bp=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nzb;bp.type='bandpass';bp.Q.value=q;bp.frequency.setValueAtTime(f,t);if(sweep)bp.frequency.exponentialRampToValueAtTime(sweep,t+len);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(bp).connect(g).connect(out);s.start(t);s.stop(t+len+.02)}
+function voice(out,t,f,to,len,vol,type='sine'){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+len);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(out);o.start(t);o.stop(t+len+.02)}
+function hitSfx(n){const out=sfxOut(n.s);if(!out)return;const t=ac.currentTime,leg=LEGS.includes(n.type),obs=OBS.includes(n.type),calm=!!n.hold||['stretch','clap','shoulders','circles','chest','bend'].includes(n.type);
+  if(obs){noise(out,t,.25,500,1.2,.3,2500);voice(out,t,SC[3],0,.2,.1)}               // dodged: whoosh
+  else if(calm){voice(out,t,SC[combo%8],0,.45,.18);voice(out,t+.06,SC[combo%8]*1.5,0,.4,.1)}   // soft two-note chime
+  else{noise(out,t,leg?.14:.07,leg?400:1800,.9,leg?.5:.35);voice(out,t,leg?140:220,leg?45:70,.14,.5);  // whack + thump
+    const f=SC[combo%8]*(combo>=16?2:1);voice(out,t,f,0,.22,.16);voice(out,t,f*2,0,.12,.04)}}  // chime rises with combo
+function missSfx(){const out=sfxOut();if(!out)return;const t=ac.currentTime;voice(out,t,200,95,.16,.08,'sawtooth')}
+function bombSfx(){const out=sfxOut();if(!out)return;const t=ac.currentTime;voice(out,t,110,60,.2,.14,'square');noise(out,t,.15,300,.7,.3)}
 function ding(f){const o=ac.createOscillator(),a=ac.createGain();o.frequency.value=f;a.gain.value=.15;o.connect(a).connect(ac.destination);o.start();o.stop(ac.currentTime+.08)}
 
 // where a block should be hit, measured in torso lengths from the calibrated body
 function target(n){const L=base.L,k=n.s=='R'?1:-1;
+  if(n.type=='calf')return{x:base.x,y:base.y+1.1*L};
+  if(n.type=='mountain')return{x:base.x,y:base.ny-.7*L};
+  if(n.type=='tree')return{x:base.x,y:base.sy-.1*L};
+  if(n.type=='warrior')return{x:base.x,y:base.sy};
+  if(n.type=='chair')return{x:base.x,y:base.ny+.1*L};
   if(n.type=='pillar'||n.type=='gap'||n.type=='lateral'||n.type=='shoulders')return{x:base.x,y:base.sy};
   if(n.type=='lowbar')return{x:base.x,y:base.y+1.2*L};
   if(n.type=='circles')return{x:base.sx,y:base.sy-.3*L};
@@ -384,6 +519,14 @@ function done(n,dt){
     const u=rel-n.sm>.035;if(u&&!n.u){n.cnt=(n.cnt||0)+1;n.ts=jt}n.u=u;return n.cnt>=1&&jt-n.ts<1.6}
   if(n.type=='sit')return (base.y-mid(P,23,24).y)/L>.35; // seated mode only: stand up from the chair
   const feet=Math.abs(P[27].x-P[28].x);
+  if(n.type=='calf'){ // heels rise off the floor: the heel-to-toe gap shrinks, or both ankles and the hips lift a little (not a jump)
+    const hl=heelLift(),rise=(base.y-mid(P,23,24).y)/L;
+    return hl>.06||(rise>.04&&rise<.3&&(base.al-P[27].y)/L>.03&&(base.ar-P[28].y)/L>.03)}
+  if(n.type=='mountain')return high(15)&&high(16)&&Math.abs(P[15].x-P[16].x)<.5*L;
+  if(n.type=='tree'){const r=n.s=='R',i=r?28:27,lift=((r?base.ar:base.al)-P[i].y)/L; // chosen foot off the floor, hands together
+    return P[i].v>.5&&lift>.22&&P[15].v>.5&&P[16].v>.5&&Math.abs(P[15].x-P[16].x)<.5*L&&Math.abs((P[15].x+P[16].x)/2-base.x)<.6*L&&P[15].y<mid(P,23,24).y}
+  if(n.type=='warrior')return P[27].v>.5&&P[28].v>.5&&feet>1.6*base.sw&&(mid(P,23,24).y-base.y)/L>.08&&[[15,11,13],[16,12,14]].every(([w,s,e])=>P[w].v>.5&&P[e].v>.5&&Math.abs(P[w].y-P[s].y)<.35*L&&Math.abs(P[w].x-base.sx)>.8*reach.s*L);
+  if(n.type=='chair')return (mid(P,23,24).y-base.y)/L>.18&&high(15)&&high(16);
   if(n.type=='lunge')return P[27].v>.5&&P[28].v>.5&&feet>1.5*base.sw&&(mid(P,23,24).y-base.y)/L>.15;
   if(n.type=='balance')return P[27].v>.5&&P[28].v>.5&&Math.abs(P[27].y-P[28].y)/L>.25;
   if(n.type=='jump')return (base.y-mid(P,23,24).y)/L>.15;
@@ -405,16 +548,19 @@ function done(n,dt){
 }
 
 const seen={},HELP={pillar:'New: pillar ahead, lean or step to either side',gap:'New: narrow gap, stay in the middle',lowbar:'New: low bar, hop over it or step aside',lateral:'New: raise both arms out to the sides',circles:'New: big slow arm circles',march:'New: march in place',highknee:'New: lift the knee to hip height',shoulders:'New: roll or shrug your shoulders',sit:'New: stand up and sit back down, only if that is safe for you',press:'New: push both hands overhead',twist:'New: turn your shoulders sideways',sidekick:'New: lift the leg out to the side',heel:'New: kick your heel back toward your seat',wallsit:'New: hold a half squat',hook:'New: swing the arm wide',cross:'New: punch across your body',up:'New: uppercut, hand rises high',lunge:'New: step into a lunge',balance:'New: stand on one leg, hold',bend:'New: lean sideways, one arm up',chest:'New: open both arms wide',jump:'New: jump',bomb:'Avoid the bomb with your hands',jack:'New: jumping jack',knee:'New: raise a knee',step:'New: step to the side',double:'New: both fists together',clap:'New: clap above your head'};
-const trunk=()=>Math.hypot(mid(P,11,12).x-mid(P,23,24).x,mid(P,11,12).y-mid(P,23,24).y)/base.L, // < 1 when the chest folds forward
+Object.assign(HELP,{calf:'New: rise onto your toes, heels up, hold',mountain:'New: stand tall, hands together overhead, hold',tree:'New: stand on one leg, hands together, hold',warrior:'New: wide stance, arms straight out, bend a little, hold',chair:'New: sit back as if on a chair, arms up, hold'});
+const heelGap=()=>(P[29].y-P[31].y+P[30].y-P[32].y)/2,
+  heelLift=()=>Math.min(P[29].v,P[30].v,P[31].v,P[32].v)>.5&&base.hv>.5?(base.hl-heelGap())/base.L:0, // heels coming off the floor, in torso lengths
+  trunk=()=>Math.hypot(mid(P,11,12).x-mid(P,23,24).x,mid(P,11,12).y-mid(P,23,24).y)/base.L, // < 1 when the chest folds forward
   ST=()=>({Easy:.5,Normal:.6,Hard:.7}[$('diff').value]||.6); // form feedback strictness: gentle, medium, strict
 function quality(n){const L=base.L,r=n.s=='R',w=r?16:15,sh=r?12:11;
-  if(['squat','lunge','wallsit'].includes(n.type)){const dq=n.type=='squat'?Math.min(1,(mid(P,23,24).y-base.y)/L/(d.depth*1.2)):1,lq=Math.min(1,Math.max(0,(trunk()-.6)/.3));return dq<=lq?[dq,'Go a little deeper']:[lq,'Chest up']}
+  if(['squat','lunge','wallsit'].includes(n.type)){const dq=n.type=='squat'?Math.min(1,(mid(P,23,24).y-base.y)/L/(d.depth*1.2)):1,lq=Math.min(1,Math.max(0,(trunk()-.6)/.3));const hq=Math.min(1,Math.max(0,1-(heelLift()-.08)/.1));return hq<dq&&hq<lq?[hq,'Keep your heels down']:dq<=lq?[dq,'Go a little deeper']:[lq,'Chest up']}
   if(['punch','up','hook','cross'].includes(n.type))return[Math.min(1,Math.hypot(P[w].x-P[sh].x,P[w].y-P[sh].y)/(reach.s*L*.9)),'Extend the arm fully'];
   if(n.type=='kick')return[Math.min(1,((r?base.ar:base.al)-P[r?28:27].y)/L/.5),'Lift the knee higher'];
   return[1,'']}
 function fq(n){const[q,t]=quality(n);formNow+=(q-formNow)*.25;form+=q;formN++;if(q<ST())ftip=t;return q}
 // bot: a human-like player that needs recovery time after each move; too many misses means the map is too dense
-function bot(ns){let ok=0,free=-9;for(const n of ns)if(n.t>=free){ok++;free=n.t+(n.hold||0)+(LEGS.includes(n.type)||OBS.includes(n.type)?.9:.45)}return ok/ns.length}
+function bot(ns){let ok=0,free=-9;for(const n of ns)if(n.t>=free){ok++;free=n.t+(n.hold||0)+(LEGS.includes(n.type)||OBS.includes(n.type)?.9:.45)/Math.min(IM(),1.6)}return ok/ns.length}
 function safety(dt,now){
   tip='';if(!P)return;const L=base.L;
   down=P[0].y>base.y?down+dt:0;
@@ -422,11 +568,12 @@ function safety(dt,now){
   if(Math.abs(P[11].x-P[12].x)>1.5*base.sw)tip='Step back a little';
   else if(lowerBody&&(mid(P,23,24).y-base.y)/L>.2&&P[25].v>.5&&P[27].v>.5&&Math.abs(P[25].x-P[26].x)<.7*Math.abs(P[27].x-P[28].x))tip='Push your knees out';
   else if(lowerBody&&(mid(P,23,24).y-base.y)/L>.15&&trunk()<.75)tip='Chest up';
+  else if(lowerBody&&(mid(P,23,24).y-base.y)/L>.15&&heelLift()>.1)tip='Keep your heels down';
   if(!tip&&formNow<ST())tip=ftip+'. ';
 }
 function play(dt){
   if(!P){lost+=dt;if(lost>3){state='pause';ac.suspend()}}else lost=0;
-  music();d.win=Math.max(D[$('diff').value].win,2.5*fdt);
+  music();d.win=Math.max({kids:.55,yoga:.9}[MD()]||D[$('diff').value].win,2.5*fdt);
   const now=ac.currentTime-t0-(ac.outputLatency||0),judge=now-lag-(+$('adj').value||0)/1000; // measured camera + reaction delay
   jt=judge;
   if(P){
@@ -436,10 +583,10 @@ function play(dt){
     if(n.res)continue;
     const h=n.hold||0,open=judge>=n.t-d.win&&judge<=n.t+h+d.win,ok=P&&open&&done(n,dt);
     if(ok&&h)n.h=(n.h||0)+dt;
-    if(n.type=='bomb'||n.type=='gap'){if(ok){n.res=2;combo=0;energy=Math.max(0,energy-12);ding(120)}else if(judge>n.t+d.win){n.res=1;hits++;score+=50}}
+    if(n.type=='bomb'||n.type=='gap'){if(ok){n.res=2;combo=0;energy=Math.max(0,energy-12);bombSfx()}else if(judge>n.t+d.win){n.res=1;hits++;score+=50}}
     else if(ok&&(!h||n.h>=h*.7)){
-      n.res=1;burst(n);const fv=fq(n);hits++;combo++;best=Math.max(best,combo);score+=Math.round((100+Math.min(combo,50)*2+h*50)*(1+.2*fv));energy=Math.min(100,energy+3);ding(880);
-    }else if(judge>n.t+h+d.win){n.res=2;combo=0;energy=Math.max(0,energy-6)}
+      n.res=1;burst(n);const fv=fq(n);hits++;combo++;best=Math.max(best,combo);score+=Math.round((100+Math.min(combo,50)*2+h*50)*(1+.2*fv));energy=Math.min(100,energy+3);hitSfx(n);if(KIDS()&&combo%5==0)kc={m:KCHEER[(combo/5)%KCHEER.length]+' ',until:performance.now()+1800};
+    }else if(judge>n.t+h+d.win){n.res=2;combo=0;energy=Math.max(0,energy-6);missSfx()}
   }
   safety(dt,now);for(const n of notes)if(n.t<now)seen[n.type]=1;
   const nx=notes.find(n=>!n.res&&n.t>now&&n.t-now<d.travel+3&&!seen[n.type]);
@@ -449,7 +596,8 @@ function play(dt){
   if(cross>1.5){cross=0;state='pause';ac.suspend()}adapt(now);
   if($('mode').value=='endless'&&!song&&energy<=0)return finish(now);
   if(energy<=0){energy=40;state='pause';ac.suspend();tip='Take a break? '}
-  $('hud').textContent=(now<0?'Get ready':now<W?'Warm-up':now<C?'Main set':'Cool-down')+'   Score '+score+'   Combo '+combo+(now>=C?'   '+(now%10<4?'Breathe in':'Breathe out'):'')+(phone&&now>900?'   Phone warm? Consider a break':'')+(performance.now()<ft?'   Timing '+$('adj').value+' ms':'');$('en').style.width=energy*.4+'vw';
+  if(kc&&kc.until>performance.now()&&!tip)tip=kc.m;
+  $('hud').textContent=phaseLabel(now)+'   Score '+score+'   Combo '+combo+(now>=C?'   '+(now%10<4?'Breathe in':'Breathe out'):'')+(MD()=='yoga'&&now>0?'   '+(now%10<4?'Breathe in':'Breathe out'):'')+(KIDS()?'   Stars '+hits:'')+(phone&&now>900?'   Phone warm? Consider a break':'')+(performance.now()<ft?'   Timing '+$('adj').value+' ms':'');$('en').style.width=energy*.4+'vw';
   if(now>END)finish(now);
 }
 
@@ -529,15 +677,15 @@ function hover(dt){
   if(dwell>1.5){dwell=-1;if(el.tagName=='SELECT'){el.selectedIndex=(el.selectedIndex+1)%el.length;el.onchange?.()}else el.click()}
 }
 const world=q=>new T.Vector3((q.x-base.sx)/base.L,(base.sy-q.y)/base.L,0);
-function label(t){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.font='900 '+(t.length>2?34:80)+'px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(t,64,64);
+function label(t){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.font='900 '+(t.length>2?(t.length>6?26:34):80)+'px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(t,64,64);
   return new T.Mesh(new T.PlaneGeometry(.6,.6),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true}))}
 function make(n){const c=hue(n),gr=new T.Group();
   if(n.type=='gap'){ // two walls with a 1.5-wide opening in the middle
     for(const x of [-2.05,2.05]){const b=box(2.6,5,1,c,.45),e=new T.LineSegments(new T.EdgesGeometry(b.geometry),new T.LineBasicMaterial({color:'#fff'}));b.position.x=e.position.x=x;gr.add(b,e)}
     const l=label('STAY MID');l.position.z=.52;gr.add(l);sc.add(gr);return gr}
-  const size={lunge:[1.2,.4,.4],jump:[6,.2,.3],balance:[.6,1.4,.4],bend:[1.4,.5,.4],chest:[2.8,.35,.3],bomb:[.6,.6,.6],double:[2.3,.55,.55],step:[.5,4,.5],squat:[6,.25,.3],wall:[2.4,5,1],pillar:[1.1,5,1.1],lowbar:[6,.2,.3],lateral:[3.2,.3,.3],circles:[1.4,1.4,.3],march:[1,.5,.4],highknee:[.8,.8,.4],shoulders:[1.6,.4,.3],sit:[1.4,.4,.4],press:[1.6,.4,.4],twist:[1.2,.6,.4],sidekick:[.8,.8,.4],heel:[.7,.7,.4],wallsit:[2,.3,.3],stretch:[2,.5,.4]}[n.type]||[.7,.7,.7];
+  const size={calf:[1.4,.3,.4],mountain:[1.4,.5,.4],tree:[.8,1.2,.4],warrior:[2.2,.4,.4],chair:[1.2,.4,.4],lunge:[1.2,.4,.4],jump:[6,.2,.3],balance:[.6,1.4,.4],bend:[1.4,.5,.4],chest:[2.8,.35,.3],bomb:[.6,.6,.6],double:[2.3,.55,.55],step:[.5,4,.5],squat:[6,.25,.3],wall:[2.4,5,1],pillar:[1.1,5,1.1],lowbar:[6,.2,.3],lateral:[3.2,.3,.3],circles:[1.4,1.4,.3],march:[1,.5,.4],highknee:[.8,.8,.4],shoulders:[1.6,.4,.3],sit:[1.4,.4,.4],press:[1.6,.4,.4],twist:[1.2,.6,.4],sidekick:[.8,.8,.4],heel:[.7,.7,.4],wallsit:[2,.3,.3],stretch:[2,.5,.4]}[n.type]||[.7,.7,.7];
   const body=box(...size,c,n.type=='wall'?.35:n.type=='pillar'?.45:.75),edge=new T.LineSegments(new T.EdgesGeometry(body.geometry),new T.LineBasicMaterial({color:'#fff'}));
-  const l=label({punch:n.s=='R'?'R ✊':'L ✊',kick:n.s+' KICK',squat:'DUCK',stretch:'UP',wall:n.s=='R'?'◀':'▶',up:n.s+' ⬆',double:'BOTH',knee:n.s+' KNEE',clap:'CLAP',jack:'JACK',step:n.s=='R'?'⇐ STEP':'STEP ⇒',hook:n.s+' HOOK',cross:n.s+' CROSS',lunge:'LUNGE',balance:'ONE LEG',bend:'BEND',chest:'OPEN',jump:'JUMP',bomb:'✖',press:'PRESS',twist:'TWIST',sidekick:n.s+' SIDE',heel:n.s+' HEEL',wallsit:'WALL SIT',pillar:'⇐DODGE⇒',lowbar:'HOP/STEP',lateral:'ARMS OUT',circles:'CIRCLES',march:'MARCH',highknee:n.s+' HIGH',shoulders:'ROLL',sit:'STAND UP'}[n.type]);l.position.z=size[2]/2+.02;gr.add(body,edge,l);sc.add(gr);return gr}
+  const l=label((KIDS()&&KL[n.type])||{punch:n.s=='R'?'R ✊':'L ✊',kick:n.s+' KICK',squat:'DUCK',stretch:'UP',wall:n.s=='R'?'◀':'▶',up:n.s+' ⬆',double:'BOTH',knee:n.s+' KNEE',clap:'CLAP',jack:'JACK',step:n.s=='R'?'⇐ STEP':'STEP ⇒',hook:n.s+' HOOK',cross:n.s+' CROSS',lunge:'LUNGE',balance:'ONE LEG',bend:'BEND',chest:'OPEN',jump:'JUMP',bomb:'✖',press:'PRESS',twist:'TWIST',sidekick:n.s+' SIDE',heel:n.s+' HEEL',wallsit:'WALL SIT',pillar:'⇐DODGE⇒',lowbar:'HOP/STEP',lateral:'ARMS OUT',circles:'CIRCLES',march:'MARCH',highknee:n.s+' HIGH',shoulders:'ROLL',sit:'STAND UP',calf:'TOES UP',mountain:'MOUNTAIN',tree:n.s+' TREE',warrior:'WARRIOR',chair:'CHAIR'}[n.type]);l.position.z=size[2]/2+.02;gr.add(body,edge,l);sc.add(gr);return gr}
 function burst(n){const p=world(target(n));for(let i=0;i<24;i++){const m=box(.08,.08,.08,hue(n));m.position.copy(p);m.v=new T.Vector3().randomDirection().multiplyScalar(5);m.life=.6;sc.add(m);bits.push(m)}}
 // ---- ghost demo: a translucent figure in its own little viewport shows a move before its first block arrives.
 // Joints are in torso lengths (shoulders at y=0, hips at y=-1, floor at y=-2.8), front view like the camera. Arm angles are
@@ -569,6 +717,10 @@ const GREST={dy:0,hx:0,sh:0,shy:0,tw:1,aR:[10,12],aL:[10,12],nR:[.35,0],nL:[-.35
   march:()=>gdy(ph=>{const r=ph<.5,t=Math.sin(Math.PI*((ph*2)%1)),a=r?t:0,b=r?0:t;return{aR:[25,120],aL:[25,120],kR:[.4,-.9+.55*a],kL:[-.4,-.9+.55*b],nR:[.4,.65*a],nL:[-.4,.65*b]}}),
   shoulders:()=>gdy(ph=>({shy:.12*(.5-.5*Math.cos(4*Math.PI*ph))})),pillar:()=>gdy(ph=>({sh:.5*Math.sin(2*Math.PI*ph)}))},
   GPER={circles:4,march:1.6,shoulders:2.4};
+Object.assign(GD,{calf:()=>gst({},{dy:.1,nR:[.35,.18],nL:[-.35,.18]}),mountain:()=>gst({},{aR:[172,172],aL:[172,172]}),
+  tree:k=>gst({...KS},{[kn(k)]:[k*.35,-.45],[nk(k)]:[k*.35,.5],aR:[170,170],aL:[170,170]}),
+  warrior:()=>gst({},{dy:-.3,nR:[1,0],nL:[-1,0],aR:[90,90],aL:[90,90]}),chair:()=>gst({},{dy:-.5,nR:[.55,0],nL:[-.55,0],aR:[170,170],aL:[170,170]})});
+Object.assign(GPER,{calf:2.4,mountain:3.2,tree:3.4,warrior:3.4,chair:3});
 let gShow=null,gT=0;
 const ghEl=document.createElement('div');ghEl.style.cssText='position:fixed;display:none;z-index:5;pointer-events:none;border:1px solid #7df8;border-radius:6px;box-shadow:0 0 24px #7be0ff44;color:#bfeaff;font:700 12px system-ui;text-align:center;letter-spacing:.1em';
 ghEl.innerHTML='<div style="margin-top:2px"></div>';document.body.append(ghEl);
@@ -621,13 +773,13 @@ $('cb').onchange=cbSet;try{if(localStorage.mscb){$('cb').checked=true;cbSet()}}c
 $('ts').onchange=()=>{for(const i of ['hud','say'])$(i).style.fontSize=$('ts').value?$('ts').value+'px':''};
 let libFile=null;fetch('songs.json').then(r=>r.json()).then(l=>{const q=document.createElement('select');q.add(new Option('Bundled songs',''));for(const x of l)q.add(new Option(x.name,x.file));
   q.onchange=async()=>{libFile=q.value?new File([await(await fetch('music/'+q.value)).blob()],q.value):null};$('mp3').after(q)}).catch(()=>{});
-const PROG={'Desk break':{diff:'Easy',mode:'quick',seat:1,low:1},'Morning wake-up':{diff:'Easy',mode:'quick'},'Cardio burn':{diff:'Hard',mode:'song'},'Senior-friendly':{diff:'Easy',mode:'quick',seat:1,low:1},'Core & mobility':{diff:'Easy',mode:'zen'}};
-$('prog').onchange=()=>{const p=PROG[$('prog').value];if(!p)return;$('diff').value=p.diff;$('mode').value=p.mode;$('seat').checked=!!p.seat;$('low').checked=!!p.low};
+const PROG={'Desk break':{diff:'Easy',mode:'quick',seat:1,low:1},'Morning wake-up':{diff:'Easy',mode:'quick'},'Cardio burn':{diff:'Hard',mode:'song'},'Senior-friendly':{diff:'Easy',mode:'quick',seat:1,low:1},'Core & mobility':{diff:'Easy',mode:'zen'},'Kids play':{diff:'Easy',mode:'kids'},'Dance party':{diff:'Normal',mode:'dance'},'Evening yoga':{diff:'Easy',mode:'yoga'}};
+$('prog').onchange=()=>{const p=PROG[$('prog').value];if(!p)return;$('diff').value=p.diff;$('mode').value=p.mode;modeHint();$('seat').checked=!!p.seat;$('low').checked=!!p.low};
 try{if(localStorage.mskg)$('kg').value=localStorage.mskg}catch(e){}$('kg').onchange=()=>{try{localStorage.mskg=$('kg').value}catch(e){}};
 function history_(){try{return JSON.parse(localStorage.ms||'[]')}catch(e){return[]}}
 function summary(){const h=history_();return h.length?`Sessions ${h.length}, total ${Math.round(h.reduce((a,x)=>a+x.min,0))} min, best score ${Math.max(...h.map(x=>x.score))}.`:''}
 $('msg').insertAdjacentHTML('beforeend','<p>'+summary()+'</p>');
-const SIDED=['punch','kick','up','hook','cross','knee','heel','sidekick','highknee','step'];
+const SIDED=['tree','punch','kick','up','hook','cross','knee','heel','sidekick','highknee','step'];
 function symmetry(){const a={R:[0,0],L:[0,0]};for(const n of notes)if(SIDED.includes(n.type)&&(n.res==1||n.res==2)){const q=a[n.s];q[1]++;if(n.res==1)q[0]++}return a}
 function symNote(a){const r=a.R,l=a.L;if(r[1]<8||l[1]<8)return'';const pr=Math.round(r[0]/r[1]*100),pl=Math.round(l[0]/l[1]*100);
   if(Math.abs(pr-pl)<12)return`Left/right balance: even (right ${pr}%, left ${pl}%).`;
@@ -650,7 +802,8 @@ function finish(sec){
   const sy=symmetry(),sn=symNote(sy);
   try{localStorage.ms=JSON.stringify([...history_(),{score,min:sec/60,date:Date.now(),moves:moveStats(),sym:[sy.R[0],sy.R[1],sy.L[0],sy.L[1]]}])}catch(e){}
   $('msg').innerHTML=`<p>Score ${score}. You hit ${hits} (${Math.round(hits/Math.max(1,notes.filter(n=>n.res==1||n.res==2).length)*100)}%), best combo ${best}.</p><p>Form ${Math.round(form/Math.max(1,formN)*100)}/100. Estimated energy used: ${kcal(met[0])}–${kcal(met[1])} kcal (rough estimate, ${kg} kg).</p>${sn?'<p>'+sn+'</p>':''}<p>${summary()}</p>`;
-  if(src)src.stop();src=null;const a=document.createElement('a');a.textContent='Download this beatmap';a.style.color='#ffd23f';a.download='beatmap.json';a.href=URL.createObjectURL(new Blob([map]));$('msg').append(a);
+  if(KIDS()){const r=hits/Math.max(1,notes.filter(n=>n.res==1||n.res==2).length);$('msg').insertAdjacentHTML('afterbegin','<p style="font-size:34px">'+'\u2B50'.repeat(r>.8?3:r>.5?2:1)+' Great job!</p>')}
+  if(src)src.stop();src=null;ytStop();const a=document.createElement('a');a.textContent='Download this beatmap';a.style.color='#ffd23f';a.download='beatmap.json';a.href=URL.createObjectURL(new Blob([map]));$('msg').append(a);
   const ta=document.createElement('textarea'),ub=document.createElement('button');ta.rows=8;ta.style.cssText='display:block;width:90%;margin-top:8px';ta.value=map.replace(/\},\{/g,'},\n{');ub.textContent='Use edited beatmap next game';ub.onclick=()=>{loadMap(ta.value);ub.textContent='Loaded'};
   const em=JSON.parse(map),ce=document.createElement('canvas'),dur=Math.max(30,...em.notes.map(n=>n.t))+5;ce.width=900;ce.height=90;ce.style.cssText='width:90%;display:block;background:#0006;cursor:pointer';
   const de=()=>{const x=ce.getContext('2d');x.clearRect(0,0,900,90);for(const n of em.notes){x.fillStyle=COL[n.type]||COL[n.side]||'#fff';x.fillRect(n.t/dur*900,n.side=='R'?10:50,6,30)}};
@@ -682,6 +835,7 @@ function loop(now){
   g.save();g.translate(cv.width,0);g.scale(-1,1);g.drawImage(video,0,0,cv.width,cv.height);g.restore();
   g.fillStyle='#17123377';g.fillRect(0,0,cv.width,cv.height);
   sabers();
+  ytSync();
   state=='cal'?calibrate(now):state=='reach'?reachTest(now):state=='lat'?latencyTest():play(dt);render3d(dt);
 }
 </script></html>

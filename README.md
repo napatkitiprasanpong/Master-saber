@@ -2,21 +2,22 @@
 
 A webcam motion-capture exercise rhythm game that runs in your browser. Blocks fly at you in time with the music, and you punch, kick, squat, lean and stretch to hit or dodge them. No controllers or headset.
 
-> **Status: v0.15.0, early development.** Some features have been checked in headless Chromium with synthetic poses, but the game has not yet been tested or tuned with a real camera. Expect detection thresholds to need adjustment.
+> **Status: v0.17.0, early development.** Some features have been checked in headless Chromium with synthetic poses, but the game has not yet been tested or tuned with a real camera. Expect detection thresholds to need adjustment.
 
 ## Features
 
 **Gameplay**
 - Punches, hooks, uppercuts, kicks, squats, lunges, jumping jacks, stretches and more
 - Obstacles to duck, lean, step or hop around
-- Easy, Normal and Hard, plus automatic difficulty
-- MP3 import with automatically generated beatmaps, and a timeline map editor
+- Kids, Dance and Yoga flow modes, plus calf raises and yoga poses (mountain, chair, warrior, tree)
+- Easy, Normal and Hard, plus automatic difficulty and an Intensity setting (Classic, Intense, Extreme) for more moves per second
+- MP3 or YouTube link import with automatically generated beatmaps, and a timeline map editor
 - Ghost demos that show each new move before it arrives
 
 **Fitness**
 - Warm-up, main set and cool-down with a breathing guide
 - Programs such as Desk break, Morning wake-up and Cardio burn
-- Form score and tips, estimated calories, weekly goal and CSV export
+- Form score and tips, including a heels-down tip for squats and lunges, estimated calories, weekly goal and CSV export
 
 **Accessibility and display**
 - Seated, low-impact, one-arm and mirrored modes
@@ -33,7 +34,8 @@ You need [Python 3](https://www.python.org/), a webcam and a modern browser.
 
 ```bash
 curl -L -o lib/pose_landmarker_lite.task https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task
-python3 -m http.server 8000
+python3 -m pip install yt-dlp   # optional, for YouTube links
+python3 server.py
 ```
 
 Then open <http://localhost:8000> and allow camera access.
@@ -74,10 +76,20 @@ Put audio files in `music/` and list them in `songs.json`:
 
 Only add music you have the right to share.
 
+## Using a YouTube link
+
+Paste a link into **Music and timing > or a YouTube link**. No MP3 is needed.
+
+- **With the helper (best):** `start.bat` or `python server.py` fetches the audio on your own computer (using `yt-dlp`, installed automatically by `start.bat`) and the game analyzes it like an MP3, so blocks follow the real beats. Downloaded audio is cached in `.ytcache/`; delete the folder any time. If it stops working, update with `python -m pip install -U yt-dlp`.
+- **Without the helper:** the song plays through the YouTube player (small box, bottom right) and the map is built from a tempo. Open **Tap the tempo**, press *Load and play*, and tap on the beat 12 times or more (or type a BPM). Blocks follow a steady grid, not the actual drums, and you may need to nudge **Sync offset**. Needs internet and a video that allows embedding.
+
+Only use songs you have the right to use. Downloading from YouTube can break its terms of service.
+
 ## Project structure
 
 ```
 index.html           Game
+server.py            Local server and optional YouTube helper
 lib/                 MediaPipe, three.js, three-vrm and the avatar code
 sw.js                Offline caching
 manifest.webmanifest Installable app settings

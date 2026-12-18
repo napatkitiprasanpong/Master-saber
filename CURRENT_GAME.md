@@ -1,7 +1,7 @@
-# Master Saber v0.15.0 (17 Dec 2026): current state
+# Master Saber v0.17.0 (18 Dec 2026): current state
 Offline webcam exercise game. Run start.bat (downloads lib/pose_landmarker_lite.task once, needs Python 3).
 NOT yet tested with a camera or in a browser. Servers, multiplayer and online leaderboards are dropped.
-Still left: kids/dance/yoga modes, calf raise, heel-lift tip.
+Still left: tuning everything with a real camera; the "too fast with poor form" slow-down.
 
 Has: VRM avatar upload (see v0.12.0), 3D neon arena with bloom, arm-tracked sabers, camera window, skeleton avatar with form glow, 4 themes + color-blind colors,
 Easy/Normal/Hard, auto difficulty, seated / low-impact / one-arm / mirrored modes, safety checklist, fall and out-of-frame pause,
@@ -131,3 +131,23 @@ It uses the same front view as the camera and the same colors as the game (red r
 (all new v0.13 moves and obstacles included); seated and low-impact conversions are shown as the converted move. Starts about 3 s before the new-move hint, once per move type per page load.
 New 'Move demos' switch in the menu (on by default), Thai label added. The figure is drawn with simple 2-bone leg IK; knee lifts and kicks use hand-set knee positions because a front view cannot show a forward knee.
 Checked in headless Chromium: all 33 poses rendered to a contact sheet, trigger timing simulated (appears, switches to the next new move, never repeats, respects the switch). Not tried on a phone screen yet.
+
+## v0.16.0 (18 Dec 2026): YouTube links
+Paste a YouTube link instead of an MP3. server.py (now what start.bat runs) fetches the audio locally with yt-dlp and the normal beat analysis runs on it. Without the helper, the song plays in a YouTube embed and the map is built from a tapped tempo (tap button or T key, least-squares fit, stand-in energy phrases); the game clock follows the player's clock and pauses with it.
+Checked: server endpoints, tempo fit and stand-in song with synthetic data. NOT tried against real YouTube.
+
+## v0.16.1 (18 Dec 2026): Intensity
+New menu setting "Intensity": Classic (old maps), Intense (default, about 1.6x the moves per second) and Extreme (about 2.2x). Works on Easy, Normal and Hard, for song maps and generated sessions: shorter gaps, more beats used, fewer rest bars, bigger leg-move budget, blocks arrive slightly faster, bot check allows tighter spacing. Remembered on this device. Measured on a stand-in song: Easy 20 / 36 / 52 moves per minute, Hard 42 / 64 / 85 (Classic / Intense / Extreme). Not played with a camera.
+
+## v0.16.2 (18 Dec 2026): hit sounds
+Replaced the single beep with layered sounds: punches get a whack + thump + chime whose note climbs with your combo (octave up at 16), leg moves a deeper thud, holds and stretches a soft two-note chime, dodged obstacles a whoosh. Hand moves pan to the side they hit. New soft miss sound and a buzz for bombs. "Hit sound volume" slider in Music and timing (0 = off, remembered). Checked that it loads and every sound builds without errors in headless Chromium; not heard on speakers.
+
+## v0.17.0 (18 Dec 2026): Kids, Dance, Yoga, calf raise, heel lift
+New Mode options (and programs Kids play, Dance party, Evening yoga). Each works with generated music or with an MP3 / YouTube link.
+Kids: 4 min of gentle moves (pop, clap, reach, star jump, frog, march, wings, spin, toes), wide hit windows, slow blocks, fun block labels, cheers every 5 hits, stars on the result screen. Difficulty is forced to Easy; Intensity does not apply. An adult should stay nearby.
+Dance: 8-count routines on the beat (step, punch, uppercut, hook, cross, knee, kick, clap, jack, press, twist), each routine danced twice before the next one, then a short cool-down. Easy = every 2 beats, Normal/Hard = every beat.
+Yoga flow: slow holds with breathing cues and calm music, no beat. Poses: mountain (hands together overhead), chair (sit back, arms up), warrior (wide stance, arms out), tree (one chosen foot off the floor, hands together), plus side bends, chest opener, toes, arms out and arms up. Longer holds on Hard, shorter on Easy. Seated mode swaps leg poses for arm poses. Hit window is wide (0.9 s) so there is time to settle.
+Calf raise ("TOES UP", hold 2 s): heels leave the floor (heel-to-toe gap shrinks) or both ankles and hips lift a little without a jump. Appears in normal sessions on Normal and Hard.
+Heel-lift detection: during squats, lunges and wall sits, heels coming off the floor lowers the form score and shows the tip "Keep your heels down" (calibrated from the standing pose).
+Checked in headless Chromium: the generators for every mode, difficulty, with and without a song (no overlaps or out-of-order notes), and every new detector against synthetic poses (right pose passes; standing, hopping and other poses do not). NOT tuned with a real camera: the heel and calf thresholds are the most likely to need changes, and yoga poses are judged from a front-on 2D view only.
+
