@@ -38,6 +38,7 @@ The server only answers your own network and this computer, never the internet. 
 **Accessibility and display**
 - Seated, low-impact, one-arm and mirrored modes
 - Color-blind colors, text size, Thai and English (block labels are in English)
+- Every stage includes every pose at least once (spread across the stage; Seated / Low impact still swap in the nearest safe move). Very short stages may not have room for all of them. Dance, Yoga and Zen keep their own fixed sets
 - First-person view by default (the camera sits at your eyes, you see only your hands and sabers); switch to "Behind you" under Camera view in the menu
 - Four themes, and optional VRM avatar upload
 

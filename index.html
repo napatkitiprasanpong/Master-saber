@@ -446,6 +446,27 @@ Object.assign(TH,{'Kids (with an adult nearby)':'เด็ก (มีผู้�
   'New: wide stance, arms straight out, bend a little, hold':'ใหม่: ยืนกว้าง กางแขนตรงออกข้าง ย่อเข่าเล็กน้อย ค้างไว้','New: sit back as if on a chair, arms up, hold':'ใหม่: นั่งลงเหมือนนั่งเก้าอี้ ยกแขนขึ้น ค้างไว้',
   'Keep your heels down':'กดส้นเท้าลงกับพื้น','Great job!':'เก่งมาก!','Awesome!':'สุดยอด!','You are a star!':'หนูคือดาวเด่น!','Keep going!':'สู้ต่อไป!','Super!':'ยอดเยี่ยม!','Wow!':'ว้าว!',
   'Kids mode: short, gentle moves, big targets and stars. An adult should stay nearby and keep the space clear.':'โหมดเด็ก: ท่าสั้น ๆ เบา ๆ เป้าใหญ่ และมีดาว ควรมีผู้ใหญ่อยู่ใกล้ ๆ และเคลียร์พื้นที่ให้โล่ง'});
+// Every stage includes every pose at least once (settings like Seated / Low impact still swap in the nearest safe move).
+const ALLPOSES=()=>{const base=KIDS()?Object.keys(KL):['punch','hook','cross','up','double','kick','sidekick','knee','heel','highknee','calf','march','jack','squat','lunge','wallsit','step','jump','clap','press','twist','stretch','bend','chest','balance','lateral','circles','shoulders','wall','pillar','gap','lowbar','mountain','tree','warrior','chair'];
+  if(!KIDS()&&$('seat').checked)base.push('sit');return[...new Set(base.map(allow))]};
+function cover(list,lo,hi){
+  const need=ALLPOSES().filter(t=>!list.some(n=>n.type==t&&n.t>=lo&&n.t<hi));if(!need.length)return;
+  const clear=ty=>(HOLD[ty]||0)+(['squat','wall','step','jack','stretch','pillar','gap','lowbar','lunge'].includes(ty)?.6:0)+(ty=='sit'?1.5:0)+.55;
+  // alternate short and held poses so the held ones do not bunch up
+  const sh=need.filter(t=>!HOLD[t]),lg=need.filter(t=>HOLD[t]),q=[];while(sh.length||lg.length){if(sh.length)q.push(sh.shift());if(lg.length)q.push(lg.shift())}
+  const pool=['punch','up','double','clap','stretch','hook','cross','knee','kick','jack','squat'],cand=list.filter(n=>n.t>=lo&&n.t<hi&&pool.includes(n.type)).sort((a,b)=>a.t-b.t),step=(hi-lo)/(q.length+1);
+  const cnt={};list.forEach(n=>{if(n.t>=lo&&n.t<hi)cnt[n.type]=(cnt[n.type]||0)+1});
+  let busy=-1,slot=lo+step/2,placed=[];
+  for(const c of cand){
+    if(!q.length)break;if(c.t<slot||c.t<busy||cnt[c.type]<2)continue;
+    const i=list.indexOf(c),prev=list[i-1]?.type||'';let k=q.findIndex(ty=>!(['lowbar','jump'].includes(ty)&&['lowbar','jump','squat','lunge','wallsit'].includes(prev)));
+    if(k<0)continue;const ty0=q[k],e0=c.t+clear(ty0)-.55+.5;
+    const inside=list.filter(n=>n!==c&&n.t>c.t&&n.t<e0),lost={};inside.forEach(n=>lost[n.type]=(lost[n.type]||0)+1);
+    if(inside.some(n=>n.cov)||Object.keys(lost).some(k=>(cnt[k]||0)-lost[k]<1))continue; // never drop a pose's only appearance
+    const ty=q.splice(k,1)[0];
+    cnt[c.type]--;cnt[ty]=(cnt[ty]||0)+1;c.type=ty;c.hold=HOLD[ty];c.cov=true;placed.push(c);busy=c.t+clear(ty);slot=c.t+step*.25;
+    for(const n of inside){cnt[n.type]--;list.splice(list.indexOf(n),1)}}
+}
 function build(){
   const off=+$('off').value/1000;score=combo=best=hits=0;energy=100;form=formN=0;formNow=1;ftip='';dens=1;prev={};vel={};upHold=0;lost=0;beat=0;
   if(['kids','dance','yoga'].includes(MD())){
@@ -466,6 +487,7 @@ function build(){
     }
     t0=ac.currentTime;
   }
+  if(!custom&&!['zen','yoga','dance'].includes(MD()))cover(notes,W+(song?off:0),C+(song?off:0));
   if(custom)notes=custom.map(n=>({t:n.t+(song?off:0),type:n.type,s:n.side,hold:HOLD[n.type]}));
   if(custom&&!song)END=notes[notes.length-1].t+3;
   if($('swap').checked)for(const n of notes)n.s=n.s=='R'?'L':'R';
