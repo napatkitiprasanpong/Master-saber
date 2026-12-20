@@ -4,6 +4,20 @@ A webcam motion-capture exercise rhythm game that runs in your browser. Blocks f
 
 > **Status: v0.17.0, early development.** Some features have been checked in headless Chromium with synthetic poses, but the game has not yet been tested or tuned with a real camera. Expect detection thresholds to need adjustment.
 
+## Full version (easy download)
+
+Open the **Full version** tab in the game's menu. It detects the device, gives a download button and 3 simple steps (Windows `start.bat`, Mac `start.command`, Linux `start.sh`). Phones and tablets use the same setup on a computer and open the `https://` address on the same Wi-Fi.
+
+When a YouTube link cannot be downloaded from a hosted page, the game shows a **Get the full version** button that jumps to this tab.
+
+The button downloads the GitHub zip of this repository (the repository must be public). To use another file, set `window.MS_FULL_URL` in `config.js`.
+
+### On phones and tablets (no computer needed)
+
+**Free music search:** the Music tab can search Openverse, Internet Archive and Audius from the browser (no key, no install, works on phones). Tap a result and it loads straight into the game. These are open and Creative Commons songs, not chart hits. Audius may need a free key: set `window.MS_AUDIUS_KEY` in `config.js`.
+
+If a YouTube link cannot be downloaded, the game offers **Play through YouTube**: the song plays from YouTube and you tap the tempo (or pick an MP3 from the device). For automatic downloads on every device, put the address of a Cobalt-compatible service in `config.js` (`window.MS_COBALT`). The official cobalt.tools no longer serves YouTube, so use your own instance or one you trust. The game tries, in order: the local helper, your `MS_YT_SERVER`, `MS_COBALT`, public Piped services, then Play through YouTube.
+
 ## Song library on your own computer (all devices)
 
 Run `start.bat` (Windows) or `./start.sh` on the computer that should keep the songs. It installs and updates `yt-dlp`, an MP3 converter and the certificate tool once, then prints two addresses:
@@ -127,6 +141,7 @@ lib/                 MediaPipe, three.js, three-vrm and the avatar code
 sw.js                Offline caching
 manifest.webmanifest Installable app settings
 start.bat            Windows launcher
+start.command        Mac launcher (double-click)
 CURRENT_GAME.md      Current state and patch notes
 UPDATE.md            Update log
 ```

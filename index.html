@@ -49,6 +49,20 @@ body{margin:0;background:#05040f;color:var(--ink);font:16px/1.45 var(--f);overfl
 @keyframes sayin{from{opacity:0;transform:translateX(-50%) scale(.92)}}
 body:has(#menu:not([hidden])) :is(#hud,#say,#c,#pb){display:none}
 
+/* ---------- full version tab ---------- */
+.fhero{padding:20px;border:1px solid rgba(var(--acc-rgb),.45);background:linear-gradient(120deg,rgba(var(--acc-rgb),.2),rgba(var(--acc2-rgb),.1));border-radius:6px}
+.fhero h3{margin:0 0 6px;font:900 22px var(--f);letter-spacing:.04em}.fhero p{margin:0 0 14px;color:var(--dim)}
+a.bigdl{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:14px 22px;border-radius:6px;font:900 16px var(--f);letter-spacing:.08em;text-transform:uppercase;color:#fff;text-decoration:none;background:linear-gradient(90deg,var(--acc),var(--acc2));box-shadow:0 8px 26px rgba(var(--acc-rgb),.35)}
+a.bigdl:hover{filter:brightness(1.12)}
+.fstat{display:inline-block;margin:0 0 12px!important;padding:5px 12px;border-radius:20px;font-size:13px;background:rgba(255,255,255,.08)}.fstat[data-ok="1"]{background:rgba(57,217,138,.2);color:var(--ok)}
+.fsteps{list-style:none;margin:16px 0 0;padding:0;counter-reset:s}.fsteps li{counter-increment:s;position:relative;margin:0 0 10px;padding:12px 14px 12px 54px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.04);line-height:1.5}
+.fsteps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:900 14px var(--f);background:var(--acc);color:#05040f}
+.fsteps code,.fnote code{padding:1px 6px;border-radius:4px;background:rgba(255,255,255,.12);font-size:.92em;word-break:break-all}
+.fbtns{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.fbtns>*{margin:4px 8px 4px 0}
+a.ghost{display:inline-block;font:700 12px var(--f);letter-spacing:.14em;text-transform:uppercase;padding:11px 18px;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.2)}
+.ytfull{margin:10px 0;padding:12px 14px;border:1px solid var(--gold);border-radius:6px;background:rgba(255,210,63,.1);font-size:14px}.ytfull b{display:block;margin-bottom:4px;color:var(--gold)}
+@media(max-width:700px){.fhero{padding:16px}.fsteps li{padding:12px 12px 12px 50px}#fos{flex-wrap:wrap}#fos button.sg{flex:1 1 40%}}
+
 /* ---------- main menu ---------- */
 #menu::before,#menu::after{content:"";position:absolute;z-index:-1;pointer-events:none}
 #menu::before{inset:0;background:radial-gradient(50vw 50vh at 78% 28%,rgba(var(--acc-rgb),.2),transparent 70%),radial-gradient(45vw 45vh at 92% 88%,rgba(var(--acc2-rgb),.18),transparent 70%);animation:drift 14s ease-in-out infinite alternate}
@@ -229,7 +243,8 @@ html:lang(th) :is(button.nav,.lb,.tag,h3.sec,summary,.hlab,button.sg,button.cd b
 <button class="nav" data-tab="music" role="tab"><i>03</i><span data-t="Music">Music</span></button>
 <button class="nav" data-tab="display" role="tab"><i>04</i><span data-t="Display">Display</span></button>
 <button class="nav" data-tab="adv" role="tab"><i>05</i><span data-t="Advanced">Advanced</span></button>
-<button id="stats" class="nav stat"><i>06</i>My stats</button>
+<button class="nav" data-tab="full" role="tab"><i>06</i><span data-t="Full version">Full version</span></button>
+<button id="stats" class="nav stat"><i>07</i>My stats</button>
 </nav>
 <p class="note side-note">Clear 2 m × 2 m of floor and stand 2–3 m back with your whole body visible. This is not medical advice. Stop if you feel pain or dizziness. Video stays on your device.</p>
 <div class="keys"><span><kbd>P</kbd><em data-t="Pause">Pause</em></span><span><kbd>Q</kbd><em data-t="End session">End session</em></span><span><kbd>[</kbd><kbd>]</kbd><em data-t="Timing">Timing</em></span></div>
@@ -259,7 +274,13 @@ html:lang(th) :is(button.nav,.lb,.tag,h3.sec,summary,.hlab,button.sg,button.cd b
 <section class="tab" data-tab="music" role="tabpanel" hidden>
 <label class="f"><span>or a YouTube link (no MP3 needed)</span><input type="url" id="yturl" placeholder="https://www.youtube.com/watch?v=..."></label>
 <p class="hint" id="ytst"></p>
+<div class="ytfull" id="ytfull" hidden><b>This link cannot be downloaded from this page.</b>A web page cannot fetch YouTube audio on its own. On a phone, play it through YouTube instead (no download), or use the full version on a computer.<div><button type="button" class="ghost" data-gofm>Search free music</button><button type="button" class="ghost" data-goyt>Play through YouTube</button><button type="button" class="ghost" data-gofull>Get the full version</button></div></div>
+<details id="yttapbox"><summary>No download? Play through YouTube and tap the tempo (works on phones)</summary><p class="hint">The song plays from YouTube, so no download is needed. Press <b>Load and play</b>, then tap <b>Tap on the beat</b> in time with the music 12 times or more. Or type the BPM under Advanced. Needs internet.</p><div><button type="button" id="ytprev" class="ghost">Load and play</button><button type="button" id="yttap" class="ghost">Tap on the beat (T)</button><button type="button" id="ytrst" class="ghost">Reset taps</button></div><p class="hint" id="ytn"></p></details>
 <label class="sw"><input type="checkbox" id="ytdl" checked> Save a copy of the audio to this device</label>
+<h3 class="sec" data-t="Free music search">Free music search</h3>
+<label class="f"><span>Search free songs (works on phones, no YouTube needed)</span><input type="search" id="fmq" placeholder="song, artist or mood" enterkeyhint="search"></label>
+<div><button type="button" id="fmgo" class="ghost">Search</button></div><p class="hint" id="fmst" role="status"></p><div class="cards" id="fmres"></div>
+<p class="hint">Results come from Openverse, Internet Archive and Audius: open and Creative Commons music, not chart hits. Check each song's license before sharing a recording of your session.</p>
 <h3 class="sec" data-t="Your own song">Your own song</h3>
 <label class="f"><span>Your MP3 (optional, stays on this device)</span><input type="file" id="mp3" accept="audio/*"></label>
 <div id="srvbox" hidden><label class="f"><span id="srvt">Server library (shared by all your devices)</span><select id="srvsel"></select></label>
@@ -287,7 +308,24 @@ html:lang(th) :is(button.nav,.lb,.tag,h3.sec,summary,.hlab,button.sg,button.cd b
 <label class="f"><span>Load a saved beatmap (optional, advanced)</span><input type="file" id="bm" accept=".json"></label>
 <h3 class="sec" data-t="Song downloads">Song downloads</h3>
 <label class="f"><span>Download server address (optional: the computer running server.py, e.g. https://my-saber.example.com)</span><input type="url" id="ytsvc" placeholder="leave empty if the page already knows it"></label>
-<details><summary>Helper not running? Tap the tempo instead</summary><p class="hint">Only needed when server.py is not running. Load the video, then tap the button (or press T) on every beat, 12 times or more.</p><div><button type="button" id="ytprev" class="ghost">Load and play</button><button type="button" id="yttap" class="ghost">Tap on the beat (T)</button><button type="button" id="ytrst" class="ghost">Reset taps</button></div><p class="hint" id="ytn"></p></details>
+</section>
+<section class="tab" data-tab="full" role="tabpanel" hidden>
+<div class="fhero"><h3 data-t="Full version">Full version</h3>
+<p data-t="Run the game on your own computer. YouTube links always work, songs are saved, and it keeps working offline.">Run the game on your own computer. YouTube links always work, songs are saved, and it keeps working offline.</p>
+<p class="fstat" id="fstat">Checking…</p>
+<a class="bigdl" id="fdl" href="https://github.com/napatkitiprasanpong/Master-saber/archive/refs/heads/main.zip" rel="noopener" download>⬇ <span data-t="Download full version">Download full version</span></a></div>
+<h3 class="sec" data-t="Set up in 3 steps">Set up in 3 steps</h3>
+<div class="seg" id="fos" role="tablist" aria-label="Device"><button type="button" class="sg" data-os="win">Windows</button><button type="button" class="sg" data-os="mac">Mac</button><button type="button" class="sg" data-os="linux">Linux</button><button type="button" class="sg" data-os="mobile">Phone / tablet</button></div>
+<ol class="fsteps" id="fsteps"></ol>
+<div class="ytfull" id="fhint" hidden><b>On a phone or tablet?</b>You do not need the full version. Pick an MP3 from your device, or paste a YouTube link in the Music tab and use <b>Play through YouTube</b> (tap the tempo). The full version is only for automatic YouTube downloads.<div><button type="button" class="ghost" data-goyt>Go to Music</button></div></div>
+<div class="fbtns"><button type="button" id="fcheck" class="ghost" data-t="Check if it is running">Check if it is running</button><a id="fopen" class="ghost" href="http://localhost:8000" data-t="Open the full version">Open the full version</a><button type="button" id="fshare" class="ghost" data-t="Send this page to my computer">Send this page to my computer</button></div>
+<p class="hint" id="fmsg" role="status"></p>
+<details class="how"><summary data-t="Something went wrong?">Something went wrong?</summary>
+<p class="fnote">The download button does nothing: open <code>github.com/napatkitiprasanpong/Master-saber</code>, press <b>Code</b>, then <b>Download ZIP</b>.</p>
+<p class="fnote">Windows says Python is missing: install it from <code>python.org/downloads</code>, tick <b>Add Python to PATH</b>, then double-click <code>start.bat</code> again.</p>
+<p class="fnote">Mac will not open <code>start.command</code>: right-click it, choose <b>Open</b>, then <b>Open</b> again. Or open Terminal in the folder and run <code>sh start.command</code>.</p>
+<p class="fnote">The camera does not start on a phone: use the <code>https://</code> address (port 8443), not <code>http://</code>, and tap <b>Continue</b> on the certificate warning once.</p>
+</details>
 </section>
 </main>
 
@@ -306,7 +344,7 @@ const TH={'Play':'เล่น','Training':'การฝึก','Music':'เพ�
 'Warm-up, main set, cool-down':'วอร์มอัป ท่าหลัก คูลดาวน์','4 minutes':'4 นาที','Calm stretches':'ยืดเหยียดเบา ๆ','Until your energy runs out':'จนกว่าพลังจะหมด','With an adult nearby':'ควรมีผู้ใหญ่อยู่ใกล้ ๆ','Move to the music':'ขยับตามเพลง','Poses and breathing':'ท่าโยคะและการหายใจ',
 'Program':'โปรแกรม','How to play':'วิธีเล่น','Right punch':'ต่อยขวา','Left punch':'ต่อยซ้าย','Kick':'เตะ','Squat':'ย่อตัว','Reach up':'ชูแขน','Intensity':'ความเข้มข้น','Classic':'คลาสสิก','Intense':'เข้มข้น','Extreme':'สุดขีด','Arms':'แขน','Both arms':'สองแขน','Left arm only':'แขนซ้ายเท่านั้น','Right arm only':'แขนขวาเท่านั้น',
 'Weight (kg)':'น้ำหนัก (กก.)','Comfort':'ความสบาย','Your own song':'เพลงของคุณ','Sound':'เสียง','Theme':'ธีม','Neon':'นีออน','Sunset':'พระอาทิตย์ตก','Forest':'ป่า','High contrast':'คอนทราสต์สูง','Text size':'ขนาดตัวอักษร','On screen':'บนหน้าจอ','Avatar':'อวาตาร์','Avatar view':'มุมมองอวาตาร์','First person':'มุมมองบุคคลที่หนึ่ง','Behind you':'ด้านหลังคุณ','Mirror':'กระจก','Faces you':'หันหน้าหาคุณ',
-'Beatmap':'บีตแมป','Song downloads':'ดาวน์โหลดเพลง','Song':'เพลง','Built-in music':'เพลงในเกม','YouTube link':'ลิงก์ YouTube'};
+'Beatmap':'บีตแมป','Song downloads':'ดาวน์โหลดเพลง','Song':'เพลง','Built-in music':'เพลงในเกม','YouTube link':'ลิงก์ YouTube','Full version':'เวอร์ชันเต็ม','Run the game on your own computer. YouTube links always work, songs are saved, and it keeps working offline.':'เล่นบนคอมพิวเตอร์ของคุณเอง ลิงก์ YouTube ใช้ได้เสมอ เก็บเพลงไว้ได้ และเล่นออฟไลน์ได้','Download full version':'ดาวน์โหลดเวอร์ชันเต็ม','Set up in 3 steps':'ติดตั้งใน 3 ขั้นตอน','Check if it is running':'ตรวจสอบว่าทำงานอยู่ไหม','Open the full version':'เปิดเวอร์ชันเต็ม','Send this page to my computer':'ส่งหน้านี้ไปยังคอมพิวเตอร์ของฉัน','Something went wrong?':'มีปัญหาใช่ไหม?'};
 const T=k=>$('lang').value=='th'&&TH[k]||k;
 function i18n(){document.documentElement.lang=$('lang').value;Q('[data-t]').forEach(e=>{e.textContent=T(e.dataset.t)})}
 try{if(localStorage.mslang=='th')$('lang').value='th'}catch(e){}
@@ -342,7 +380,7 @@ seg('theme','themeseg','tm',null,{Neon:['#0b0725','#2fa8ff','#b967ff'],Sunset:['
 // ---- song chip: what will be played
 function songChip(){
  const f=$('mp3').files[0],y=$('yturl').value.trim(),s=$('srvsel'),b=document.querySelector('#mp3 + select');
- const n=f?f.name:y?'YouTube link':s&&s.value?s.options[s.selectedIndex].text:b&&b.value?b.options[b.selectedIndex].text:'Built-in music';
+ const n=f?f.name:y?'YouTube link':window.msPick?window.msPick:s&&s.value?s.options[s.selectedIndex].text:b&&b.value?b.options[b.selectedIndex].text:'Built-in music';
  const v=$('songv');if(v.dataset.t!=n){v.dataset.t=n;v.textContent=T(n)}}
 function tick(){if($('menu').hidden)return;sync();songChip()}
 setInterval(tick,350);
@@ -474,6 +512,18 @@ async function serverBlob(base,id){
   if(!r.ok)throw Error((await r.text())||'error '+r.status);
   let title=id;try{title=decodeURIComponent(r.headers.get('X-Title')||'')||id}catch(e){}
   const b=await r.blob();if(b.size<2000)throw Error('empty audio');return{blob:b,title}}
+async function cobaltBlob(id){
+  const l=[],add=u=>{u=(u||'').trim().replace(/\/+$/,'');if(/^https?:\/\//.test(u)&&!l.includes(u))l.push(u)};
+  try{[].concat(window.MS_COBALT||[]).forEach(add)}catch(e){}try{add(localStorage.getItem('ms_cobalt'))}catch(e){}
+  const errs=[];
+  for(const base of l){
+    try{ytStatus('Trying a download service…');
+      const h={'Accept':'application/json','Content-Type':'application/json'};if(window.MS_COBALT_KEY)h.Authorization='Api-Key '+window.MS_COBALT_KEY;
+      const r=await fetch(base+'/',{method:'POST',headers:h,signal:AbortSignal.timeout(20000),body:JSON.stringify({url:'https://www.youtube.com/watch?v='+id,downloadMode:'audio',audioFormat:'mp3'})});
+      const j=await r.json();if(!j.url||!/tunnel|redirect/.test(j.status))throw Error(j.error&&j.error.code||'refused');
+      const b=await(await jget(j.url,90000)).blob();if(b.size<2000)throw Error('empty audio');return{blob:b,title:j.filename||id}
+    }catch(e){errs.push(new URL(base).host+': '+(e.message||e))}}
+  if(!l.length)return null;throw Error(errs.join('; '))}
 const ytMemo=new Map(),ytSaved=new Set();
 function ytBlob(id){let p=ytMemo.get(id);if(!p){p=ytBlobGo(id);ytMemo.set(id,p);p.catch(()=>ytMemo.delete(id))}return p}
 async function ytBlobGo(id){
@@ -481,6 +531,7 @@ async function ytBlobGo(id){
   for(const base of ytServers()){
     try{got=await serverBlob(base,id);break}
     catch(e){if(!/not a helper|Failed to fetch|Load failed|NetworkError|aborted|timed out|HTTP 404|HTTP 405/i.test(e.message||''))errs.push((base?new URL(base).host:'this page')+': '+(e.message||e))}}
+  if(!got)try{got=await cobaltBlob(id)}catch(e){errs.push(e.message||String(e))}
   if(!got)try{ytStatus('Trying public audio services…');got=await pipedBlob(id)}catch(e){errs.push(e.message||String(e))}
   if(!got)throw Error((errs.some(x=>!/^(pipedapi|[\w.-]*piped)/i.test(x)&&!/public service/.test(x))?'':'no download server is reachable (the site owner sets one in config.js, or run server.py). ')+errs.filter(Boolean).slice(0,3).join('; '));
   ytSave(got.blob,got.title,id);return got}
@@ -498,10 +549,10 @@ async function ytSong(id){
   return fakeSong(dur,bpm,ytBpm?ytPhase:0,id)}
 // start downloading the moment a link is pasted, so Start game has nothing left to wait for
 let ytPreT=0;
-function ytPre(){clearTimeout(ytPreT);const id=ytId($('yturl').value);if(!id){ytStatus('');return}
+function ytPre(){clearTimeout(ytPreT);$('ytfull').hidden=true;const id=ytId($('yturl').value);if(!id){ytStatus('');return}
   ytPreT=setTimeout(async()=>{ytStatus('Getting the song…');
-    try{const g=await ytBlob(id);if(ytId($('yturl').value)==id)ytStatus('Ready: '+g.title+'. Press Start game.')}
-    catch(e){if(ytId($('yturl').value)==id)ytStatus('Could not download yet ('+e.message+'). It will be tried again when you press Start game.')}},350)}
+    try{const g=await ytBlob(id);if(ytId($('yturl').value)==id){ytStatus('Ready: '+g.title+'. Press Start game.');$('ytfull').hidden=true}}
+    catch(e){if(ytId($('yturl').value)==id){ytStatus('Could not download yet. It will be tried again when you press Start game.');$('ytfull').hidden=false}}},350)}
 $('yturl').addEventListener('input',ytPre);$('yturl').addEventListener('paste',()=>setTimeout(ytPre,0));
 try{if(localStorage.getItem('ms_ytdl')=='0')$('ytdl').checked=false}catch(e){}
 $('ytdl').onchange=()=>{try{localStorage.setItem('ms_ytdl',$('ytdl').checked?'1':'0')}catch(e){}};
@@ -514,6 +565,66 @@ $('ytprev').onclick=async()=>{const id=ytId($('yturl').value);if(!id){$('ytn').t
   $('ytn').textContent='Loading…';try{await ytLoad(id);yt.playVideo();ytTaps=[];ytBpm=0;$('ytn').textContent='Playing. Tap on every beat.'}catch(e){$('ytn').textContent=e.message}};
 $('yttap').onclick=ytTap;$('ytrst').onclick=()=>{ytTaps=[];ytBpm=0;$('ytn').textContent=''};
 $('yturl').onchange=()=>{ytTaps=[];ytBpm=0;$('ytn').textContent=''};
+// ---- Full version tab (download + local start guide)
+const ISPHONE=/Android|iPhone|iPod|iPad/i.test(navigator.userAgent)||(/Mac/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const FQ=q=>[...document.querySelectorAll(q)];
+const FULL_ZIP=(window.MS_FULL_URL||'')||$('fdl').href;$('fdl').href=FULL_ZIP;
+const OSS={win:['Download the zip with the big button, then right-click it and choose <b>Extract All</b>.','Open the folder and double-click <code>start.bat</code>. If it says Python is missing, install it from python.org (tick <b>Add Python to PATH</b>) and double-click <code>start.bat</code> again.','Your browser opens the game by itself. Allow the camera. Keep the black window open while you play.'],
+ mac:['Download the zip with the big button and double-click it to unzip.','Open the folder and double-click <code>start.command</code>. First time only: right-click it, choose <b>Open</b>. If asked, install Python 3 from python.org.','Open <code>http://localhost:8000</code> in your browser and allow the camera. Keep the Terminal window open.'],
+ linux:['Download the zip with the big button and unzip it.','Open a terminal in the folder and run <code>./start.sh</code>.','Open <code>http://localhost:8000</code> in your browser and allow the camera.'],
+ mobile:['A phone or tablet cannot run the full version by itself. Use any computer once (about 3 minutes). Tap <b>Send this page to my computer</b> to get this link there.','On the computer, follow the Windows or Mac steps. The window prints an address that looks like <code>https://192.168.x.x:8443</code>.','On your phone (same Wi-Fi), open that address. Tap <b>Continue</b> on the certificate warning once, then allow the camera.']};
+function osGuess(){const u=navigator.userAgent||'';if(/Android/i.test(u)||/iPhone|iPod/i.test(u)||(/Mac/i.test(u)&&navigator.maxTouchPoints>1)||/iPad/i.test(u))return'mobile';return/Win/i.test(u)?'win':/Mac/i.test(u)?'mac':/Linux|X11|CrOS/i.test(u)?'linux':'win'}
+function osShow(k){FQ('#fos button').forEach(b=>{b.classList.toggle('on',b.dataset.os==k);b.setAttribute('aria-pressed',b.dataset.os==k)});$('fsteps').innerHTML=OSS[k].map(x=>'<li>'+x+'</li>').join('');$('fdl').hidden=false}
+FQ('#fos button').forEach(b=>b.onclick=()=>osShow(b.dataset.os));osShow(osGuess());
+let fullOn=false;
+if(ISPHONE){$('fcheck').hidden=true;$('fopen').hidden=true;$('fhint').hidden=false}
+async function fullCheck(quiet){const st=$('fstat'),ping=async b=>{const r=await fetch(b+'/yt-ping',{cache:'no-store',signal:AbortSignal.timeout(2500)});const j=await r.json();if(!j.ok)throw 0;return j};
+  if(!quiet)$('fmsg').textContent='Checking…';
+  for(const b of [location.protocol.startsWith('http')?'':null,'http://localhost:8000'].filter(x=>x!==null)){
+    try{const j=await ping(b);fullOn=true;st.dataset.ok=1;st.textContent=b?'✓ Full version is running on this computer':'✓ You are using the full version'+(j.ytdlp?' (YouTube downloads on)':'');if(!quiet)$('fmsg').textContent=b?'It is running. Press Open the full version to play there.':'';return}catch(e){}}
+  fullOn=false;st.dataset.ok=0;st.textContent='Not running on this device yet';if(!quiet)$('fmsg').textContent='Not found. Finish the steps above, keep its window open, then press Check again. Browsers on some phones cannot check this: just open the address from the computer.'}
+$('fcheck').onclick=()=>fullCheck(false);if(!ISPHONE)fullCheck(true);else $('fstat').textContent='Phones: use the tips below, or set it up on a computer';
+$('fopen').onclick=e=>{if(location.protocol.startsWith('http')&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&!fullOn){e.preventDefault();$('fmsg').textContent='Start the full version first (steps above). Then press Open again.'}};
+$('fshare').onclick=async()=>{const url=location.href.split('#')[0],data={title:'Master Saber',text:'Master Saber full version',url};
+  try{if(navigator.share){await navigator.share(data);return}}catch(e){if(e&&e.name=='AbortError')return}
+  try{await navigator.clipboard.writeText(url);$('fmsg').textContent='Link copied. Paste it into a message or email to your computer.'}catch(e){$('fmsg').textContent='Copy this link: '+url}};
+// when a YouTube link fails, point people here
+const gofull=()=>{$('msg').innerHTML='';document.querySelector('.nav[data-tab=full]').click();if(!ISPHONE)fullCheck(true)};
+FQ('[data-gofull]').forEach(b=>b.onclick=gofull);
+const goyt=()=>{$('msg').innerHTML='';document.querySelector('.nav[data-tab=music]').click();const d=$('yttapbox');d.open=true;setTimeout(()=>d.scrollIntoView({block:'center',behavior:'smooth'}),80)};
+FQ('[data-goyt]').forEach(b=>b.onclick=goyt);
+const gofm=()=>{$('msg').innerHTML='';document.querySelector('.nav[data-tab=music]').click();setTimeout(()=>{$('fmq').scrollIntoView({block:'center',behavior:'smooth'});$('fmq').focus()},80)};
+FQ('[data-gofm]').forEach(b=>b.onclick=gofm);
+// ---- free music search (Openverse, Internet Archive, Audius: no key, browser-friendly)
+const fmJson=async(u,ms=10000)=>{const r=await fetch(u,{signal:AbortSignal.timeout(ms)});if(!r.ok)throw Error('HTTP '+r.status);return r.json()};
+const FM={
+ async openverse(q){const j=await fmJson('https://api.openverse.org/v1/audio/?q='+encodeURIComponent(q)+'&page_size=8&filter_dead=true');
+  return(j.results||[]).filter(x=>x.url&&(!x.duration||x.duration>=45e3&&x.duration<=6e5)).map(x=>({t:x.title||'Untitled',a:x.creator||'',s:'Openverse',get:async()=>x.url}))},
+ async archive(q){const j=await fmJson('https://archive.org/advancedsearch.php?q='+encodeURIComponent('('+q+') AND mediatype:audio')+'&fl[]=identifier&fl[]=title&fl[]=creator&rows=6&output=json');
+  return((j.response&&j.response.docs)||[]).map(x=>({t:x.title||x.identifier,a:[].concat(x.creator||'')[0]||'',s:'Internet Archive',get:async()=>{
+   const m=await fmJson('https://archive.org/metadata/'+x.identifier),fs=(m.files||[]).filter(f=>/mp3/i.test(f.format||'')||/\.mp3$/i.test(f.name||'')),
+    f=fs.find(f=>{const n=parseFloat(f.length);return !n||n>=45&&n<=600})||fs[0];if(!f)throw Error('no mp3 in this item');
+   return'https://archive.org/download/'+x.identifier+'/'+f.name.split('/').map(encodeURIComponent).join('/')}}))},
+ async audius(q){const k=window.MS_AUDIUS_KEY?'&api_key='+encodeURIComponent(window.MS_AUDIUS_KEY):'';
+  const j=await fmJson('https://api.audius.co/v1/tracks/search?query='+encodeURIComponent(q)+'&app_name=MasterSaber'+k);
+  return(j.data||[]).filter(x=>x.duration>=45&&x.duration<=600&&x.is_streamable!==false).slice(0,8).map(x=>({t:x.title,a:x.user&&x.user.name||'',s:'Audius',get:async()=>'https://api.audius.co/v1/tracks/'+x.id+'/stream?app_name=MasterSaber'+k}))}};
+const fmSt=t=>{$('fmst').textContent=t||''};
+async function fmPick(it){fmSt('Loading "'+it.t+'"…');
+  try{const r=await fetch(await it.get(),{signal:AbortSignal.timeout(120000)});if(!r.ok)throw Error('HTTP '+r.status);const b=await r.blob();if(b.size<2000)throw Error('empty file');
+    libFile=new File([b],(it.t||'song').replace(/[^\w .-]/g,'_').slice(0,60)+'.mp3');libFile.msPick=1;window.msPick=it.t+' ('+it.s+')';
+    $('mp3').value='';$('yturl').value='';$('ytfull').hidden=true;fmSt('Ready: '+it.t+'. Press Start game.')}
+  catch(e){libFile=null;window.msPick='';fmSt('Could not load that one ('+(e.message||e)+'). Try another result.')}}
+async function fmSearch(){const q=$('fmq').value.trim();if(!q){fmSt('Type a song, artist or mood first');return}
+  fmSt('Searching…');$('fmres').innerHTML='';
+  const rs=await Promise.allSettled(Object.values(FM).map(f=>f(q))),ok=rs.filter(r=>r.status=='fulfilled').map(r=>r.value),all=[];
+  for(let i=0;all.length<24&&ok.some(l=>i<l.length);i++)ok.forEach(l=>{if(l[i])all.push(l[i])});
+  if(!all.length){fmSt(ok.length?'No songs found. Try other words.':'Could not reach the music services. Check your internet, or use an MP3 file.');return}
+  fmSt('Tap a song to use it.');
+  all.forEach(it=>{const b=document.createElement('button'),n=document.createElement('b'),m=document.createElement('small');b.type='button';b.className='cd';
+    n.textContent=it.t;m.textContent=[it.a,it.s].filter(Boolean).join(' · ');b.append(n,m);b.onclick=()=>fmPick(it);$('fmres').append(b)})}
+$('fmgo').onclick=fmSearch;$('fmq').addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();fmSearch()}});
+$('yturl').addEventListener('input',()=>{if(libFile&&libFile.msPick){libFile=null;window.msPick=''}});
+$('mp3').addEventListener('change',()=>{if(libFile&&libFile.msPick){libFile=null;window.msPick=''}});
 $('go').onclick=async()=>{
   navigator.wakeLock?.request('screen').then(w=>wake=w).catch(()=>{});$('go').disabled=true;$('go').textContent='Loading…';$('hud').removeAttribute('data-on');
   try{
@@ -530,7 +641,9 @@ $('go').onclick=async()=>{
     if(file){$('go').textContent='Analyzing beats…';await new Promise(r=>setTimeout(r,50));song=await analyze(file)}
     else if(yid){$('go').textContent='Getting the song…';song=await ytSong(yid)}
     $('menu').hidden=true;state='cal';samples=[];calStart=0;
-  }catch(e){$('msg').innerHTML='<p>Could not start: '+e.message+'. Check camera permission and that lib/pose_landmarker_lite.task exists (start.bat downloads it once), then try again.</p>';pose=null}
+  }catch(e){const songFail=/song|download|server|youtube|link|audio/i.test(e.message)&&!/camera|permission|pose/i.test(e.message);
+    if(songFail){$('msg').innerHTML='<div class="mt">Could not get this song</div><p>This page cannot download YouTube audio by itself, so the link did not work here.</p><p><b>On a phone or tablet:</b> search free music inside the game, play the song through YouTube and tap the tempo, or pick an MP3 file from the device.</p><p><b>On a computer:</b> the full version makes every link work.</p><div><button type="button" id="mfm">Search free music</button><button type="button" id="myt" class="ghost">Play through YouTube</button><button type="button" id="mfull" class="ghost">Get the full version</button></div>';$('mfull').onclick=gofull;$('myt').onclick=goyt;$('mfm').onclick=gofm;$('ytfull').hidden=false}
+    else $('msg').innerHTML='<p>Could not start: '+e.message+'. Check camera permission and that lib/pose_landmarker_lite.task exists (start.bat downloads it once), then try again.</p>';pose=null}
   $('go').disabled=false;$('go').textContent='Start game';
 };
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();
