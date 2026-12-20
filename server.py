@@ -19,10 +19,17 @@ Phones only allow the camera on secure pages, so the server also runs on https (
 certificate it makes for itself. The first time a phone opens the https address it shows a warning:
 continue once, and the camera works.
 
+PUBLIC MODE (so a game hosted on GitHub Pages, or any phone, needs nothing but the link):
+  python server.py --public            (or set MS_PUBLIC=1)
+  MS_ORIGINS=https://you.github.io     which sites may call it (default: any)
+Public mode answers any address, but ONLY /yt-ping and /yt-audio (no library, upload or delete),
+allows a few downloads per address per 10 minutes, and deletes cached audio after 6 hours.
+Run it on a computer at home (a home address is rarely blocked by YouTube; cloud servers often are).
+
 Only use videos you are allowed to download. Downloading from YouTube can go against its terms of
 service, so this is meant for personal use.
 """
-import datetime, hashlib, http.server, ipaddress, json, mimetypes, os, re, shutil, socket, ssl, subprocess, sys, threading, urllib.parse
+import collections, datetime, hashlib, http.server, ipaddress, json, mimetypes, os, re, shutil, socket, ssl, subprocess, sys, threading, time, urllib.parse
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 os.chdir(ROOT)
@@ -35,6 +42,13 @@ ID = re.compile(r"^[\w-]{11}$")
 LOCK = threading.Lock()      # one download at a time
 IDX_LOCK = threading.Lock()  # index.json writes
 MAX_UPLOAD = 120 * 1024 * 1024
+PUBLIC = "--public" in sys.argv or os.environ.get("MS_PUBLIC", "") not in ("", "0")
+ORIGINS = [o.strip().rstrip("/") for o in os.environ.get("MS_ORIGINS", "*").split(",") if o.strip()]
+RATE_MAX, RATE_WINDOW = int(os.environ.get("MS_RATE", "6")), 600   # downloads per address per 10 minutes (public mode)
+KEEP_SECONDS = 6 * 3600                                           # public mode: cached audio lifetime
+HITS = collections.defaultdict(list)
+HITS_LOCK = threading.Lock()
+UPGRADED = [0.0]
 EXTS = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".mp4": "audio/mp4", ".aac": "audio/aac", ".ogg": "audio/ogg",
         ".opus": "audio/ogg", ".webm": "audio/webm", ".wav": "audio/wav", ".flac": "audio/flac"}
 for ext, mt in ((".mjs", "text/javascript"), (".wasm", "application/wasm"), (".webmanifest", "application/manifest+json"), *EXTS.items()):
@@ -49,6 +63,26 @@ def ytdlp():
     except ImportError:
         exe = shutil.which("yt-dlp")
         return [exe] if exe else None
+
+
+def pip_install(upgrade):
+    """Install or update yt-dlp (with its YouTube challenge solver). Returns True when pip finished."""
+    cmd = [sys.executable, "-m", "pip", "install", "-q", "--disable-pip-version-check"] + (["-U"] if upgrade else []) + ["yt-dlp[default]"]
+    try:
+        return subprocess.run(cmd, capture_output=True, timeout=240).returncode == 0
+    except Exception:
+        return False
+
+
+def js_args():
+    """Current yt-dlp needs a JavaScript runtime for YouTube. Only deno is on by default, so enable node/bun/quickjs when found."""
+    if shutil.which("deno"):
+        return []
+    for name in ("node", "bun", "qjs"):
+        exe = shutil.which(name)
+        if exe:
+            return ["--js-runtimes", ("quickjs" if name == "qjs" else name) + ":" + exe]
+    return []
 
 
 def ffmpeg():
@@ -115,32 +149,69 @@ def migrate_old_cache():
                 meta_set(f, title=os.path.splitext(f)[0], source="youtube")
 
 
+def run_ytdlp(cmd, vid, fmt):
+    return subprocess.run(
+        cmd + ["--no-playlist", "--no-warnings", "--no-simulate", "--match-filter", "duration<=600",
+               "--retries", "3", "--socket-timeout", "20", "--remote-components", "ejs:github"] + js_args() + fmt +
+        ["--print", "after_move:%(title)s", "-o", os.path.join(SONGS, "%(id)s.%(ext)s"), "--",
+         "https://www.youtube.com/watch?v=" + vid],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+
+
 def fetch(vid):
     hit = cached(vid)
     if hit:
         return hit
+    if not ytdlp():
+        pip_install(False)          # first use on a fresh computer: install it now, no manual step
     cmd = ytdlp()
     if not cmd:
-        raise RuntimeError("yt-dlp is not installed. Run: python -m pip install yt-dlp")
+        raise RuntimeError("yt-dlp could not be installed automatically. Run: python -m pip install yt-dlp")
     ff = ffmpeg()
     fmt = ["-x", "--audio-format", "mp3", "--audio-quality", "4", "--ffmpeg-location", ff] if ff else ["-f", "bestaudio[ext=m4a]/bestaudio"]
     with LOCK:  # a second request for the same video then hits the library
         hit = cached(vid)
         if hit:
             return hit
-        r = subprocess.run(
-            cmd + ["--no-playlist", "--no-warnings", "--no-simulate", "--match-filter", "duration<=600"] + fmt +
-            ["--print", "after_move:%(title)s", "-o", os.path.join(SONGS, "%(id)s.%(ext)s"), "--",
-             "https://www.youtube.com/watch?v=" + vid],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+        r = run_ytdlp(cmd, vid, fmt)
+        if not cached(vid) and time.time() - UPGRADED[0] > 3600:
+            # YouTube changes often: update yt-dlp once an hour at most, then try again
+            UPGRADED[0] = time.time()
+            if pip_install(True):
+                r = run_ytdlp(ytdlp() or cmd, vid, fmt)
     hit = cached(vid)
     if not hit:
         tail = (r.stderr or r.stdout or "").strip().splitlines()[-1:] or [""]
-        raise RuntimeError("could not get the audio (video missing, private, over 10 minutes, or yt-dlp needs an update: "
-                           "python -m pip install -U yt-dlp). " + tail[0][:160])
+        raise RuntimeError("could not get the audio (video missing, private, age-limited, over 10 minutes, or blocked for this server). " + tail[0][:200])
     lines = [x.strip() for x in (r.stdout or "").splitlines() if x.strip()]
     meta_set(os.path.basename(hit), title=(lines[-1] if lines else vid)[:150], source="youtube", id=vid)
     return hit
+
+
+def prune():
+    """Public mode: do not keep other people's downloads."""
+    now = time.time()
+    for f in os.listdir(SONGS):
+        p = os.path.join(SONGS, f)
+        if os.path.isfile(p) and f != "index.json" and now - os.path.getmtime(p) > KEEP_SECONDS:
+            try:
+                os.remove(p)
+                meta_del(f)
+            except OSError:
+                pass
+
+
+def rate_ok(addr):
+    if not PUBLIC:
+        return True
+    now = time.time()
+    with HITS_LOCK:
+        h = [t for t in HITS[addr] if now - t < RATE_WINDOW]
+        ok = len(h) < RATE_MAX
+        if ok:
+            h.append(now)
+        HITS[addr] = h
+    return ok
 
 
 def save_upload(name, rfile, length):
@@ -182,17 +253,40 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.0"
 
     def handle_one_request(self):
-        if not private(self.client_address[0]):
+        if not PUBLIC and not private(self.client_address[0]):
             self.close_connection = True
             return
         super().handle_one_request()
 
-    def reply(self, code, body, ctype="text/plain; charset=utf-8"):
+    def cors(self):
+        o = self.headers.get("Origin")
+        if not o:
+            return
+        if "*" in ORIGINS or o.rstrip("/") in ORIGINS or (not PUBLIC and private(urllib.parse.urlparse(o).hostname or "")):
+            self.send_header("Access-Control-Allow-Origin", "*" if "*" in ORIGINS else o)
+            self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Expose-Headers", "X-Title, Content-Disposition")
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.cors()
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        if self.headers.get("Access-Control-Request-Private-Network"):
+            self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.send_header("Access-Control-Max-Age", "600")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def reply(self, code, body, ctype="text/plain; charset=utf-8", extra=None):
         data = body if isinstance(body, bytes) else body.encode()
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        self.cors()
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
         self.end_headers()
         self.wfile.write(data)
 
@@ -202,25 +296,32 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         u = urllib.parse.urlparse(self.path)
         if u.path == "/yt-ping":
-            return self.js({"ok": True, "ytdlp": bool(ytdlp()), "mp3": bool(ffmpeg()), "https": bool(HTTPS_PORT[0])})
+            return self.js({"ok": True, "ytdlp": True, "mp3": bool(ffmpeg()), "https": bool(HTTPS_PORT[0]), "public": PUBLIC})
         if u.path == "/api/songs":
+            if PUBLIC:
+                return self.reply(404, "not found")
             return self.js(songs())
         if u.path == "/yt-audio":
             vid = urllib.parse.parse_qs(u.query).get("id", [""])[0]
             if not ID.match(vid):
                 return self.reply(400, "bad video id")
+            if not cached(vid) and not rate_ok(self.client_address[0]):
+                return self.reply(429, "too many downloads from this address, try again in a few minutes")
             try:
                 path = fetch(vid)
             except Exception as e:  # shown to the player in the game
                 return self.reply(502, str(e)[:300])
             with open(path, "rb") as f:
                 data = f.read()
-            return self.reply(200, data, EXTS.get(os.path.splitext(path)[1].lower(), "application/octet-stream"))
+            title = (read_index().get(os.path.basename(path), {}).get("title") or vid)
+            ext = os.path.splitext(path)[1].lower()
+            return self.reply(200, data, EXTS.get(ext, "application/octet-stream"),
+                              {"X-Title": urllib.parse.quote(title), "Content-Disposition": "attachment; filename*=UTF-8''" + urllib.parse.quote(title) + ext})
         return super().do_GET()
 
     def do_POST(self):
         u = urllib.parse.urlparse(self.path)
-        if u.path != "/api/upload":
+        if PUBLIC or u.path != "/api/upload":
             return self.reply(404, "not found")
         name = urllib.parse.parse_qs(u.query).get("name", ["song.mp3"])[0]
         n = int(self.headers.get("Content-Length") or 0)
@@ -236,7 +337,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path)
         f = os.path.basename(urllib.parse.parse_qs(u.query).get("file", [""])[0])
         p = os.path.join(SONGS, f)
-        if u.path != "/api/song" or not f or os.path.splitext(f)[1].lower() not in EXTS or not os.path.isfile(p):
+        if PUBLIC or u.path != "/api/song" or not f or os.path.splitext(f)[1].lower() not in EXTS or not os.path.isfile(p):
             return self.reply(404, "not found")
         os.remove(p)
         meta_del(f)
@@ -312,8 +413,18 @@ class TLSServer(http.server.ThreadingHTTPServer):
 HTTPS_PORT = [0]
 
 if __name__ == "__main__":
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
+    nums = [a for a in sys.argv[1:] if a.isdigit()]
+    port = int(nums[0]) if nums else int(os.environ.get("PORT", "8000"))
     migrate_old_cache()
+    if not ytdlp():
+        print("Installing yt-dlp (first run only)...")
+        pip_install(False)
+    if PUBLIC:
+        def _loop():
+            while True:
+                prune()
+                time.sleep(1800)
+        threading.Thread(target=_loop, daemon=True).start()
     ips = lan_ips()
     try:
         crt, key = make_cert(ips)
@@ -335,7 +446,10 @@ if __name__ == "__main__":
             print("  Phone / tablet:   https://%s:%d   (accept the certificate warning once)" % (ip, HTTPS_PORT[0]))
         print("  Same network:     http://%s:%d   (no camera on phones over plain http)" % (ip, port))
     print("  YouTube downloads: %s,  MP3 conversion: %s" % ("ready" if ytdlp() else "yt-dlp not installed", "ready" if ffmpeg() else "no ffmpeg (songs are saved as m4a)"))
-    print("  Library folder:   %s\n" % SONGS)
+    if not shutil.which("deno") and not js_args():
+        print("  WARNING: no JavaScript runtime found. YouTube needs one: install Node.js from https://nodejs.org, then restart.")
+    print("  Library folder:   %s" % SONGS)
+    print("  Mode:             %s\n" % ("PUBLIC (any address, YouTube downloads only)" if PUBLIC else "home network only"))
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

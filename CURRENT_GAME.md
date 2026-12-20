@@ -1,4 +1,4 @@
-# Master Saber v0.17.0 (18 Dec 2026): current state
+# Master Saber v0.18.1 (20 Dec 2026): current state
 Offline webcam exercise game. Run start.bat (downloads lib/pose_landmarker_lite.task once, needs Python 3).
 NOT yet tested with a camera or in a browser. Servers, multiplayer and online leaderboards are dropped.
 Still left: tuning everything with a real camera; the "too fast with poor form" slow-down.
@@ -151,3 +151,14 @@ Calf raise ("TOES UP", hold 2 s): heels leave the floor (heel-to-toe gap shrinks
 Heel-lift detection: during squats, lunges and wall sits, heels coming off the floor lowers the form score and shows the tip "Keep your heels down" (calibrated from the standing pose).
 Checked in headless Chromium: the generators for every mode, difficulty, with and without a song (no overlaps or out-of-order notes), and every new detector against synthetic poses (right pose passes; standing, hopping and other poses do not). NOT tuned with a real camera: the heel and calf thresholds are the most likely to need changes, and yoga poses are judged from a front-on 2D view only.
 
+## v0.17.1 (19 Dec 2026): YouTube link only
+Paste a link and nothing else: the audio downloads at once, a copy is saved to the device (switch in the menu), and Start game uses it. The game tries this page's server.py, then config.js (MS_YT_SERVER), the menu address, http://localhost:8000, then public Piped services, then tap-tempo.
+server.py: installs yt-dlp itself on first use, updates it once an hour when a download fails, enables a JavaScript runtime (node/bun/quickjs) because current yt-dlp needs one for YouTube, and has --public mode (CORS for MS_ORIGINS, only /yt-ping and /yt-audio, 6 new downloads per address per 10 min, audio deleted after 6 h). New config.js, Dockerfile.
+Checked: server endpoints, CORS, rate limit, pruning (stand-in downloader) and the browser download logic (simulated servers). NOT tried against real YouTube or in a real browser: the sandbox this was made in cannot reach YouTube.
+
+
+## v0.18.0 (20 Dec 2026)
+UI redesign: tabbed main menu (Play, Training, Music, Display, Advanced), difficulty/mode/theme pickers, one always-visible Start button with the safety check, results and stats cards, new in-game HUD (score, combo, energy, progress). Menu accent follows the theme. Game logic unchanged. Not yet tested with a real camera.
+
+## v0.18.1
+First person view, now the default: the camera sits at head height and only your sabers show (your body avatar is hidden). Behind you and Mirror are still in Display > Avatar view.

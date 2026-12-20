@@ -111,3 +111,8 @@ It uses the same front view as the camera and the same colors as the game (red r
 (all new v0.13 moves and obstacles included); seated and low-impact conversions are shown as the converted move. Starts about 3 s before the new-move hint, once per move type per page load.
 New 'Move demos' switch in the menu (on by default), Thai label added. The figure is drawn with simple 2-bone leg IK; knee lifts and kicks use hand-set knee positions because a front view cannot show a forward knee.
 Checked in headless Chromium: all 33 poses rendered to a contact sheet, trigger timing simulated (appears, switches to the next new move, never repeats, respects the switch). Not tried on a phone screen yet.
+
+## v0.17.1 (19 Dec 2026): YouTube link only
+Paste a link and nothing else: the audio downloads at once, a copy is saved to the device (switch in the menu), and Start game uses it. The game tries this page's server.py, then config.js (MS_YT_SERVER), the menu address, http://localhost:8000, then public Piped services, then tap-tempo.
+server.py: installs yt-dlp itself on first use, updates it once an hour when a download fails, enables a JavaScript runtime (node/bun/quickjs) because current yt-dlp needs one for YouTube, and has --public mode (CORS for MS_ORIGINS, only /yt-ping and /yt-audio, 6 new downloads per address per 10 min, audio deleted after 6 h). New config.js, Dockerfile.
+Checked: server endpoints, CORS, rate limit, pruning (stand-in downloader) and the browser download logic (simulated servers). NOT tried against real YouTube or in a real browser: the sandbox this was made in cannot reach YouTube.

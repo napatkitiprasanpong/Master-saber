@@ -38,8 +38,6 @@ The server only answers your own network and this computer, never the internet. 
 **Accessibility and display**
 - Seated, low-impact, one-arm and mirrored modes
 - Color-blind colors, text size, Thai and English (block labels are in English)
-- Every stage includes every pose at least once (spread across the stage; Seated / Low impact still swap in the nearest safe move). Very short stages may not have room for all of them. Dance, Yoga and Zen keep their own fixed sets
-- First-person view by default (the camera sits at your eyes, you see only your hands and sabers); switch to "Behind you" under Camera view in the menu
 - Four themes, and optional VRM avatar upload
 
 ## Quick start
@@ -94,13 +92,27 @@ Put audio files in `music/` and list them in `songs.json`:
 
 Only add music you have the right to share.
 
-## Using a YouTube link
+## Using a YouTube link (link only)
 
-Paste a link into **Music and timing > or a YouTube link**. No MP3 is needed.
+Paste a link into **Music and timing > or a YouTube link**. The song downloads as soon as the link is pasted, a copy is saved to the device (switch it off with **Save a copy of the audio to this device**), and **Start game** analyzes it like an MP3. Nothing else is needed on the player's side.
 
-- **With the helper (best):** `start.bat` or `python server.py` fetches the audio on your own computer (using `yt-dlp`, installed automatically by `start.bat`) and the game analyzes it like an MP3, so blocks follow the real beats. Downloaded audio is cached in `.ytcache/`; delete the folder any time. If it stops working, update with `python -m pip install -U yt-dlp`.
-- **Public audio service (no helper, works on phones):** if the helper is not running and no tempo is set, the game asks a public Piped service for the audio, downloads it and analyzes it like an MP3. About 17 built-in services plus the live public list are tried, four at a time. They break often and may block requests, and using them can go against YouTube's terms. You can enter your own Piped API address under the link. If every service fails, the game falls back to the option below.
-- **Without the helper:** the song plays through the YouTube player (small box, bottom right) and the map is built from a tempo. Open **Tap the tempo**, press *Load and play*, and tap on the beat 12 times or more (or type a BPM). Blocks follow a steady grid, not the actual drums, and you may need to nudge **Sync offset**. Needs internet and a video that allows embedding.
+A web page cannot download from YouTube by itself: YouTube blocks cross-site requests from browsers, so something with `yt-dlp` has to fetch the audio. That is `server.py`, and the game finds it automatically in this order:
+
+1. **The server that served the page** (`python server.py`, or `start.bat`). Nothing to set.
+2. **The address in `config.js`** (`window.MS_YT_SERVER`). Set it once if the game is on GitHub Pages and `server.py --public` runs somewhere else, such as a computer at home or a small host using the `Dockerfile`. Players then need nothing.
+3. **The address typed in the menu** (stored in that browser).
+4. **A helper on the same computer** (`http://localhost:8000`).
+5. **Public Piped services**. They break often and may go against YouTube's terms.
+6. **Last resort**: the song plays through the YouTube player and you tap the tempo (or type a BPM).
+
+### Hosting it for other devices
+
+```bash
+python -m pip install "yt-dlp[default]"      # also install Node.js (or deno): YouTube needs a JavaScript runtime
+MS_ORIGINS=https://YOURNAME.github.io python server.py --public
+```
+
+Public mode answers any address but only serves the game and `/yt-audio` (no library, upload or delete), allows 6 new downloads per address per 10 minutes (`MS_RATE`), and deletes cached audio after 6 hours. Put it behind HTTPS (a tunnel such as Cloudflare Tunnel, or your host's HTTPS) so a page on GitHub Pages can call it. A computer at home works best: YouTube often blocks cloud servers. The server updates `yt-dlp` itself, at most once an hour, when a download fails.
 
 Only use songs you have the right to use. Downloading from YouTube can break its terms of service.
 
@@ -108,7 +120,9 @@ Only use songs you have the right to use. Downloading from YouTube can break its
 
 ```
 index.html           Game
-server.py            Local server and optional YouTube helper
+server.py            Local server and YouTube helper (add --public to host it)
+config.js            Address of the download server for hosted copies
+Dockerfile           Hosts server.py in public mode
 lib/                 MediaPipe, three.js, three-vrm and the avatar code
 sw.js                Offline caching
 manifest.webmanifest Installable app settings
